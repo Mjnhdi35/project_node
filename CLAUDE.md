@@ -4,17 +4,27 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project state
 
-This is a freshly initialized Node.js project with no source code, dependencies, or commits yet. `package.json` is the `npm init` default:
+A Yarn 4 monorepo skeleton with no source code yet. The root `package.json` is `private` and declares the workspaces `apps/*` and `packages/*`; those folders don't exist until the first workspace is added.
 
-- Module system: CommonJS (`"type": "commonjs"`), so use `require`/`module.exports` unless this is changed.
-- Declared entry point: `index.js` (does not exist yet).
-- No build, lint, or test tooling is configured. `npm test` is a placeholder that exits with an error.
+## Package manager
+
+- Use **Yarn 4** (pinned via `packageManager` in `package.json`, provided by Corepack). Do not use npm or pnpm here; they would create a conflicting lockfile.
+- **Plug'n'Play is deliberately disabled**: `.yarnrc.yml` sets `nodeLinker: node-modules`, so dependencies live in a normal `node_modules`. Do not switch back to PnP or add `.pnp.cjs`.
+- Workspaces reference each other with the `workspace:` protocol, e.g. `"@scope/lib": "workspace:^"`.
 
 ## Commands
 
 ```powershell
-npm install        # install dependencies (none yet)
-node index.js      # run the entry point once it exists
+yarn install                              # install / relink all workspaces
+yarn workspaces list                      # show detected workspaces
+yarn workspace <name> add <pkg>           # add a dependency to one workspace
+yarn workspace <name> run <script>        # run a script in one workspace
+yarn workspaces foreach -A run <script>   # run a script in every workspace that has it
 ```
 
-When you add a test runner, linter, or build step, add its scripts to `package.json` and record them here, including how to run a single test.
+No build, lint or test tooling is configured yet. Add it here once it exists, including how to run a single test.
+
+## Environment notes (Windows)
+
+- Node is managed by nvm-windows (`C:\nvm4w\nodejs`), with Corepack enabled.
+- Smart App Control is on and has blocked some unsigned native binaries (for example, the Corepack-downloaded pnpm 12 `.exe`). If a tool fails with "An Application Control policy has blocked this file", that is the cause. Don't try to work around the policy.
