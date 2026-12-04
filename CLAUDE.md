@@ -45,15 +45,17 @@ Two long-lived branches on `origin`:
 | Branch    | Role                                         | Receives changes from                       |
 |-----------|----------------------------------------------|---------------------------------------------|
 | `develop` | Integration branch; all day-to-day work      | PRs from work branches                      |
-| `main`    | Stable / release branch                      | PRs from `develop` (releases) and `hotfix/*` |
+| `main`    | Stable / release branch                      | Only PRs from `develop` (releases)          |
 
 - Never commit or push directly to `main` or `develop`, and never force-push them. Every change goes through a pull request.
-- Work branches start from the latest `origin/develop`, and their PRs target `develop` (`gh pr create --base develop`).
+- Every change lands in `develop` first, then reaches `main` only through a release PR from `develop`. A work branch never targets `main`.
+- Work branches start from the latest `origin/develop`, and their PRs target `develop` (`develop` is the repo's default branch, so `gh pr create` targets it by default; still pass `--base develop` explicitly). Only a release PR uses `--base main`.
 - Releases: a PR from `develop` into `main`, merged with a merge commit (not squash) so both branches keep the same history.
-- Hotfixes: branch `hotfix/<description>` from `origin/main`, PR into `main`, then merge `main` back into `develop` (via PR) so the fix isn't lost.
+- Urgent fixes follow the same path: `fix/<description>` from `origin/develop`, PR into `develop`, then a release PR `develop` → `main`.
+- If `main` ever gets ahead of `develop` (a PR merged into `main` by mistake), sync it back with a PR from `main` (or a branch cut from it) into `develop` before other work.
 - Squash-merge work-branch PRs into `develop`; the squash commit message must follow the commit rules below (the PR title usually becomes it, so title PRs in Conventional Commit form).
 - Delete the work branch after its PR is merged.
-- `main` is enforced on GitHub by the repository ruleset "main": no deletion, no force-push, changes only via PR (0 approvals required, all review threads resolved, merge-commit only), with no bypass actors. A direct push to `main` is rejected; open a PR instead. `develop` is not protected yet, so the rules above are followed by convention there.
+- `main` is enforced on GitHub by the repository ruleset "main": no deletion, no force-push, changes only via PR (0 approvals required, all review threads resolved, merge-commit only), with no bypass actors. A direct push to `main` is rejected; open a PR instead. The ruleset cannot restrict which branch a PR comes from, so "only from `develop`" is followed by convention. `develop` is not protected yet, so the rules above are followed by convention there.
 
 ## Commit messages
 
@@ -71,13 +73,13 @@ Every commit (including ones made from a worktree session) follows [Conventional
 
 ## Branch names
 
-Work branches are named `<type>/<short-kebab-description>`, using the commit types above plus `hotfix`, e.g. `feat/login-page`, `fix/yarn-lockfile`, `hotfix/broken-install`.
+Work branches are named `<type>/<short-kebab-description>`, using the commit types above, e.g. `feat/login-page`, `fix/yarn-lockfile`, `docs/api-readme`.
 
 - No random suffixes (`-cc937d`) and no tool prefix (`claude/`).
 - Claude Code worktree sessions start on an auto-generated `claude/<name>` branch cut from the main checkout (usually `main`). Before the first commit, move to a correctly named branch on top of `develop`:
   ```powershell
   git fetch origin
-  git switch -c <type>/<description> origin/develop   # hotfix: origin/main
+  git switch -c <type>/<description> origin/develop
   ```
   If commits already exist, rename instead (`git branch -m <type>/<description>`) and rebase them onto `origin/develop`.
 - Fix the name before the first push. Renaming a branch on GitHub while it is the head of an open PR **closes that PR** (GitHub does not move it), so a wrongly named pushed branch means opening a new PR from the renamed branch.
