@@ -38,6 +38,14 @@ Every commit (including ones made from a worktree session) follows [Conventional
 - Breaking changes: add `!` after the type/scope (`feat(api)!: ...`) and a `BREAKING CHANGE:` footer.
 - Never use vague messages such as `update`, `fix stuff` or `wip`.
 
+## Branch names
+
+Branches pushed to `origin` are named `<type>/<short-kebab-description>`, using the same types as commit messages, e.g. `feat/login-page`, `fix/yarn-lockfile`, `docs/conventional-commit-rules`.
+
+- No random suffixes (`-cc937d`) and no tool prefix (`claude/`).
+- Claude Code worktree sessions start on an auto-generated `claude/<name>` branch. Before the first push, rename it: `git branch -m <type>/<description>`.
+- If a branch was already pushed under a wrong name, rename it on GitHub (`gh api -X POST repos/{owner}/{repo}/branches/<old>/rename -f new_name=<new>`) so any open PR follows it, then `git branch -m` locally and reset the upstream.
+
 ## Environment notes (Windows)
 
 - Node is managed by nvm-windows (`C:\nvm4w\nodejs`), with Corepack enabled.
