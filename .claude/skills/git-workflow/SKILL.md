@@ -1,59 +1,47 @@
 ---
 name: git-workflow
-description: This repo's git and GitHub workflow (develop/main branches, branch and commit naming, PRs, releases). Use before creating a branch, committing, pushing, opening or editing a PR, preparing a release, or syncing develop with main.
+description: This repo's git and GitHub workflow (develop/main, branch and commit naming, PRs, fast-forward releases). Use before creating a branch, committing, pushing, opening a PR, or releasing develop to main.
 ---
 
 # Git and GitHub workflow
 
 ## Ask first
 
-Never push, open/close/edit/merge a PR, delete a remote branch, or change GitHub settings unless the user asked for that specific action in this conversation. Asking to change code covers editing, verifying and (only if asked) committing locally. When the work is done, report and ask whether to push or open a PR. `.claude/settings.json` makes these commands prompt; never treat the prompt as a reason to skip asking.
+Push, open/close/edit/merge a PR, release, delete a remote branch, or change GitHub settings only when the user asks for that specific action. A request to change code covers editing, verifying and (if asked) a local commit. Then report and ask. `.claude/settings.json` makes these commands prompt for confirmation as well.
 
-## Branches
+## Flow
 
-| Branch    | Role                        | Receives                             |
-| --------- | --------------------------- | ------------------------------------ |
-| `develop` | Integration, default branch | Squash-merged PRs from work branches |
-| `main`    | Release                     | Merge-commit PRs from `develop` only |
+`develop` and `main` have the same linear history. `main` is just `develop` at the last release.
 
-Start every task from fresh `develop` (worktrees are cut from a local checkout that may be stale):
+1. Branch from fresh `develop`:
 
-```powershell
-git fetch origin
-git switch -c <type>/<short-kebab-description> origin/develop
-```
+   ```powershell
+   git fetch origin
+   git switch -c <type>/<short-kebab-description> origin/develop
+   ```
 
-- Name: `<type>/<description>`, same types as commits (`feat/login-page`, `fix/yarn-lockfile`). No `claude/` prefix, no random suffix. Rename before the first push: renaming a pushed branch that heads an open PR closes the PR.
-- Never commit to, force-push, or delete `main`/`develop`. Fixes go `fix/*` → `develop` → release, never straight to `main`.
+2. Commit locally. When the user asks: push and `gh pr create --base develop`. The user merges it with **Squash and merge**, so each PR becomes one commit on `develop`.
+3. Release (when the user asks): move `main` forward to `develop`. This adds no commit and needs no PR or back-sync:
 
-## Commits
+   ```powershell
+   git fetch origin
+   git push origin origin/develop:refs/heads/main
+   ```
 
-[Conventional Commits](https://www.conventionalcommits.org/): `<type>(<scope>): <summary>`
+   If GitHub rejects it, `main` has commits `develop` lacks. Stop and report; never force.
 
-- Types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
-- Scope: workspace or area (`server`, `web`, `eslint-config`, `repo`).
-- Summary: lowercase, imperative, no period, ≤ ~72 chars. Body explains why when it isn't obvious. Breaking change: `!` after the type plus a `BREAKING CHANGE:` footer.
-- Keep formatting-only changes in their own `style:` commit.
+## Naming
 
-## Pull requests (only when asked)
+- Branch: `<type>/<description>`, e.g. `feat/login-page`. No `claude/` prefix and no random suffix. Rename before the first push: renaming a branch with an open PR closes that PR.
+- Commit / PR title: [Conventional Commits](https://www.conventionalcommits.org/) `<type>(<scope>): <summary>`. Types are `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`. Scope is the workspace or area. Summary is lowercase, imperative, ≤ ~72 chars. Put formatting-only changes in their own `style:` commit.
 
-- Work branch → `develop`: `gh pr create --base develop`, title in commit format (it becomes the squash commit). The user merges with **Squash and merge**.
-- Release → `main`: `gh pr create --base main --head develop`, title `chore(release): <summary>`. The user merges with **Create a merge commit** (the only method `main` allows).
-- After a release merges, and only when the user asks, fast-forward `develop` so both branches point at the same commit:
+## Never
 
-  ```powershell
-  git fetch origin
-  git merge-base --is-ancestor origin/develop origin/main  # must succeed
-  git push origin origin/main:refs/heads/develop
-  ```
+- Commit directly to `develop` or `main`, force-push them, or delete them.
+- Open a PR into `main`, or from `main` into `develop`.
+- Merge a PR with a merge commit. Squash only.
 
-  This is the only direct push to `develop` that is allowed.
+## GitHub settings
 
-- If `main` gets real changes `develop` lacks, open a PR `main` → `develop` and merge it with a merge commit.
-
-## What GitHub enforces
-
-- `main` ruleset: no deletion, no force-push, PR required (0 approvals, threads resolved, merge commit only), no bypass.
-- `develop` ruleset: no deletion, no force-push. PRs are not required by GitHub, only by this workflow.
-- Default branch `develop`. Merged branches are deleted automatically. Merge commits take the PR title and body.
-- GitHub cannot restrict a PR's source branch or require approval (the user and Claude share one account), so "only `develop` → `main`" and "only the user merges" rely on this skill.
+- Rulesets on `main` and `develop`: no deletion, no force-push, linear history required. A merge commit or a non-fast-forward push is rejected.
+- Default branch is `develop`. Merged PR branches are deleted automatically.
