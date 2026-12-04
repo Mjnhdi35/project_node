@@ -23,5 +23,19 @@
       "PowerShell(gh api *)",
       "PowerShell(gh repo edit *)"
     ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Read|Grep|Glob|Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/block-deps-read.mjs\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
   }
 }
