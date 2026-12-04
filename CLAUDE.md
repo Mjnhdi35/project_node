@@ -4,13 +4,18 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project state
 
-A Yarn 4 monorepo skeleton with no source code yet. The root `package.json` is `private` and declares the workspaces `apps/*` and `packages/*`; those folders don't exist until the first workspace is added.
+A Yarn 4 monorepo. The root `package.json` is `private` and declares the workspaces `apps/*` and `libs/*`:
+
+- `apps/server`: NestJS API (Vitest for tests).
+- `apps/web`: Next.js app.
+- `libs/eslint-config` (`@project-node/eslint-config`): the shared ESLint config every app uses.
 
 ## Package manager
 
 - Use **Yarn 4** (pinned via `packageManager` in `package.json`, provided by Corepack). Do not use npm or pnpm here; they would create a conflicting lockfile.
 - **Plug'n'Play is deliberately disabled**: `.yarnrc.yml` sets `nodeLinker: node-modules`, so dependencies live in a normal `node_modules`. Do not switch back to PnP or add `.pnp.cjs`.
-- Workspaces reference each other with the `workspace:` protocol, e.g. `"@scope/lib": "workspace:^"`.
+- Workspaces reference each other with the `workspace:` protocol, e.g. `"@project-node/eslint-config": "workspace:^"`.
+- **`apps/server` is not hoisted**: its `package.json` sets `"installConfig": { "hoistingLimits": "workspaces" }`, so all of its dependencies (including every `@nestjs/*` package) live in `apps/server/node_modules`. This is Yarn 4's replacement for Yarn 1's `workspaces.nohoist`, which Yarn 4 ignores (it only warns `YN0057`). Yarn 4 has no per-package nohoist; the limit applies to the whole workspace.
 
 ## Commands
 
@@ -20,9 +25,17 @@ yarn workspaces list                      # show detected workspaces
 yarn workspace <name> add <pkg>           # add a dependency to one workspace
 yarn workspace <name> run <script>        # run a script in one workspace
 yarn workspaces foreach -A run <script>   # run a script in every workspace that has it
+yarn lint                                 # lint all apps/* in parallel
+yarn workspace server run lint            # lint one app
+yarn workspace server run test            # server unit tests (Vitest)
+yarn workspace server run test src/app.controller.spec.ts      # a single test file
 ```
 
-No build, lint or test tooling is configured yet. Add it here once it exists, including how to run a single test.
+### Linting
+
+- ESLint only (flat config). Do not add oxlint or other linters that ship native binaries: Smart App Control blocks them (see **Environment notes**).
+- The shared config is `libs/eslint-config/index.js`: `@eslint/js` recommended + `typescript-eslint` recommended (not type-aware), for `.js/.mjs/.cjs/.ts/.tsx`. It exports `createConfig({ env, ignores })`; `env` is `"node"`, `"browser"` or both.
+- Each app has a one-line `eslint.config.*` that calls `createConfig`, and a `lint` script `eslint .`. Change rules in the shared config, not per app, unless an app really differs.
 
 ## Git workflow (GitHub)
 
