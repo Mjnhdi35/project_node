@@ -53,6 +53,7 @@ Two long-lived branches on `origin`:
 - Hotfixes: branch `hotfix/<description>` from `origin/main`, PR into `main`, then merge `main` back into `develop` (via PR) so the fix isn't lost.
 - Squash-merge work-branch PRs into `develop`; the squash commit message must follow the commit rules below (the PR title usually becomes it, so title PRs in Conventional Commit form).
 - Delete the work branch after its PR is merged.
+- `main` is enforced on GitHub by the repository ruleset "main": no deletion, no force-push, changes only via PR (0 approvals required, all review threads resolved, merge-commit only), with no bypass actors. A direct push to `main` is rejected; open a PR instead. `develop` is not protected yet, so the rules above are followed by convention there.
 
 ## Commit messages
 
