@@ -24,20 +24,6 @@ yarn workspaces foreach -A run <script>   # run a script in every workspace that
 
 No build, lint or test tooling is configured yet. Add it here once it exists, including how to run a single test.
 
-## Commit messages
-
-Every commit (including ones made from a worktree session) follows [Conventional Commits](https://www.conventionalcommits.org/):
-
-```
-<type>(<optional scope>): <short imperative summary>
-```
-
-- Allowed types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
-- Scope is the workspace or area touched, e.g. `feat(web): add login page`, `chore(repo): configure yarn workspaces`.
-- Summary in lowercase imperative, no trailing period, at most ~72 characters. Add a body after a blank line when the why isn't obvious.
-- Breaking changes: add `!` after the type/scope (`feat(api)!: ...`) and a `BREAKING CHANGE:` footer.
-- Never use vague messages such as `update`, `fix stuff` or `wip`.
-
 ## Git workflow (GitHub)
 
 Two long-lived branches on `origin`:
@@ -47,15 +33,32 @@ Two long-lived branches on `origin`:
 | `develop` | Integration branch; all day-to-day work      | PRs from work branches                      |
 | `main`    | Stable / release branch                      | Only PRs from `develop` (releases)          |
 
-- Never commit or push directly to `main` or `develop`, and never force-push them. Every change goes through a pull request.
-- Every change lands in `develop` first, then reaches `main` only through a release PR from `develop`. A work branch never targets `main`.
-- Work branches start from the latest `origin/develop`, and their PRs target `develop` (`develop` is the repo's default branch, so `gh pr create` targets it by default; still pass `--base develop` explicitly). Only a release PR uses `--base main`.
-- Releases: a PR from `develop` into `main`, merged with a merge commit (not squash) so both branches keep the same history.
-- Urgent fixes follow the same path: `fix/<description>` from `origin/develop`, PR into `develop`, then a release PR `develop` → `main`.
-- If `main` ever gets ahead of `develop` (a PR merged into `main` by mistake), sync it back with a PR from `main` (or a branch cut from it) into `develop` before other work.
-- Squash-merge work-branch PRs into `develop`; the squash commit message must follow the commit rules below (the PR title usually becomes it, so title PRs in Conventional Commit form).
-- Delete the work branch after its PR is merged.
-- `main` is enforced on GitHub by the repository ruleset "main": no deletion, no force-push, changes only via PR (0 approvals required, all review threads resolved, merge-commit only), with no bypass actors. A direct push to `main` is rejected; open a PR instead. The ruleset cannot restrict which branch a PR comes from, so "only from `develop`" is followed by convention. `develop` is not protected yet, so the rules above are followed by convention there.
+Day-to-day flow:
+
+1. `git fetch origin`, then branch from `origin/develop` (see **Branch names**).
+2. Commit following **Commit messages**, push the work branch, and open a PR with `--base develop`. Title it in Conventional Commit form; it becomes the squash commit.
+3. The user reviews and squash-merges it. GitHub deletes the work branch automatically.
+4. Release: a PR from `develop` into `main` (`--base main --head develop`), titled e.g. `chore(release): <summary>`, merged with a merge commit.
+5. Right after a release is merged, fast-forward `develop` to `main` so the two point at the same commit:
+   ```powershell
+   git fetch origin
+   git push origin origin/main:refs/heads/develop
+   ```
+   This adds no commit and changes no content. It is the **only** direct push allowed on `develop`, and only when `git merge-base --is-ancestor origin/develop origin/main` succeeds.
+
+Rules:
+
+- **Claude never merges a pull request** (into `develop` or `main`) and never enables auto-merge unless the user explicitly asks for that specific PR in chat. Claude's job ends at an open PR; the user merges.
+- Never commit directly to `main` or `develop`, and never force-push or delete them. Apart from the post-release fast-forward above, every change goes through a pull request.
+- Every change lands in `develop` first and reaches `main` only through a release PR from `develop`. A work branch never targets `main`, urgent fixes included (`fix/*` → `develop` → release).
+- If `main` ever gets ahead of `develop` with real changes (something merged into `main` by mistake), open a PR from `main` into `develop` and merge it with a merge commit before other work.
+
+GitHub settings that back this up:
+
+- Default branch: `develop`. Merged PR branches are deleted automatically.
+- Merge commits use the PR title and body as their message, so release merges follow the commit rules too.
+- Ruleset "main": no deletion, no force-push, changes only via PR (0 approvals required, review threads resolved, merge-commit only), no bypass actors. A direct push to `main` is rejected. It cannot restrict which branch a PR comes from, and it cannot require approval because the user and the agent share one GitHub account. "Only from `develop`" and "only the user merges" are therefore enforced by these instructions, not by GitHub.
+- Ruleset "develop": no deletion, no force-push, no bypass actors. PRs are not required by GitHub (so the release fast-forward works), but are required by these instructions.
 
 ## Commit messages
 
@@ -76,7 +79,7 @@ Every commit (including ones made from a worktree session) follows [Conventional
 Work branches are named `<type>/<short-kebab-description>`, using the commit types above, e.g. `feat/login-page`, `fix/yarn-lockfile`, `docs/api-readme`.
 
 - No random suffixes (`-cc937d`) and no tool prefix (`claude/`).
-- Claude Code worktree sessions start on an auto-generated `claude/<name>` branch cut from the main checkout (usually `main`). Before the first commit, move to a correctly named branch on top of `develop`:
+- Claude Code worktree sessions start on an auto-generated `claude/<name>` branch cut from the local main checkout, which may be stale or on another branch. Before the first commit, always fetch and move to a correctly named branch on top of `origin/develop`:
   ```powershell
   git fetch origin
   git switch -c <type>/<description> origin/develop
