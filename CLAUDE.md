@@ -49,7 +49,7 @@ Two long-lived branches on `origin`:
 
 - Never commit or push directly to `main` or `develop`, and never force-push them. Every change goes through a pull request.
 - Every change lands in `develop` first, then reaches `main` only through a release PR from `develop`. A work branch never targets `main`.
-- Work branches start from the latest `origin/develop`, and their PRs target `develop` (always pass `--base develop`: the repo's default branch is `main`, so `gh pr create` without it targets `main`).
+- Work branches start from the latest `origin/develop`, and their PRs target `develop` (`develop` is the repo's default branch, so `gh pr create` targets it by default; still pass `--base develop` explicitly). Only a release PR uses `--base main`.
 - Releases: a PR from `develop` into `main`, merged with a merge commit (not squash) so both branches keep the same history.
 - Urgent fixes follow the same path: `fix/<description>` from `origin/develop`, PR into `develop`, then a release PR `develop` → `main`.
 - If `main` ever gets ahead of `develop` (a PR merged into `main` by mistake), sync it back with a PR from `main` (or a branch cut from it) into `develop` before other work.
