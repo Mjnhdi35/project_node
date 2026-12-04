@@ -6,16 +6,15 @@ Yarn 4 monorepo, TypeScript everywhere. Workspaces:
 - `apps/web`: Next.js app. See `apps/web/AGENTS.md`.
 - `libs/eslint-config`, `libs/tsconfig`, `libs/prettier-config`: shared configs (`@project-node/*`). Change shared behaviour here, not per app.
 
-Scripts live in each `package.json`. Root: `yarn lint` (all apps in parallel), `yarn format`, `yarn format:check`.
+Scripts live in each `package.json`. Root: `yarn lint` and `yarn typecheck` (all apps in parallel; each app also has its own), `yarn format:write` / `yarn format:check` (scoped to the folder you run them from, so `apps/server` checks only the server), `yarn infra:up` / `infra:down` / `infra:logs` (local Postgres and pgAdmin from `infra/compose.yaml`).
 
 ## Rules
 
 - Yarn 4 only (no npm/pnpm). `nodeLinker: node-modules`; don't switch to PnP.
 - `apps/server` sets `installConfig.hoistingLimits: "workspaces"` (Yarn 4's nohoist; Yarn 1 `nohoist` is ignored). Its dependencies, `@nestjs/*` included, live in `apps/server/node_modules`, so it must declare every tool it runs itself.
 - One TypeScript version, `~6.0.3`, with the same range in every workspace. `typescript-eslint` and `@nestjs/cli` don't support newer yet.
-- Smart App Control blocks unsigned native binaries (it rules out oxlint). Prefer pure-JS tools and don't work around the policy.
-- App configs stay thin: `eslint.config.*` calls `createConfig`, `tsconfig.json` extends a `@project-node/tsconfig` preset, Prettier comes from `"prettier": "@project-node/prettier-config"` (no `.prettierrc`). Format only the files you change.
-- `apps/web`: run `yarn workspace @project-node/web run next typegen` before `tsc`, or Next's global types (`LayoutProps`) are missing.
+- App configs stay thin: `eslint.config.*` calls `createConfig`, `tsconfig.json` extends a `@project-node/tsconfig` preset, Prettier lives only at the root: the root `package.json` `"prettier"` key, `.prettierignore` and the `prettier` dependency; apps declare none of these (no `.prettierrc`). Format only the files you change.
+- `apps/web`: `tsc` needs `next typegen` first, or Next's global types (`LayoutProps`) are missing. Its `typecheck` script does both.
 
 ## Git and GitHub
 
