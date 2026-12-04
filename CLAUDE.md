@@ -9,6 +9,10 @@ A Yarn 4 monorepo. The root `package.json` is `private` and declares the workspa
 - `apps/server`: NestJS API (Vitest for tests).
 - `apps/web`: Next.js app.
 - `libs/eslint-config` (`@project-node/eslint-config`): the shared ESLint config every app uses.
+- `libs/tsconfig` (`@project-node/tsconfig`): shared `tsconfig` presets (`base.json`, `nestjs.json`, `nextjs.json`).
+- `libs/prettier-config` (`@project-node/prettier-config`): the shared Prettier config.
+
+Everything is TypeScript. All workspaces use one TypeScript version, `~6.0.3`, declared in the root and in every workspace that needs it (`apps/server` must declare its own because it isn't hoisted). Keep the ranges identical when upgrading. Stay on 6.0.x for now: `typescript-eslint` supports `<6.1`, `@nestjs/cli` pins `~6.0`, and TypeScript 7 is the native (Go) compiler, which Smart App Control may block like other unsigned binaries.
 
 ## Package manager
 
@@ -26,10 +30,25 @@ yarn workspace <name> add <pkg>           # add a dependency to one workspace
 yarn workspace <name> run <script>        # run a script in one workspace
 yarn workspaces foreach -A run <script>   # run a script in every workspace that has it
 yarn lint                                 # lint all apps/* in parallel
-yarn workspace server run lint            # lint one app
-yarn workspace server run test            # server unit tests (Vitest)
-yarn workspace server run test src/app.controller.spec.ts      # a single test file
+yarn workspace @project-node/server run lint   # lint one app
+yarn workspace @project-node/server run test   # server unit tests (Vitest)
+yarn workspace @project-node/server run test src/app.controller.spec.ts   # a single test file
+yarn format:check                         # check formatting of the whole repo (read-only)
+yarn format                               # format the whole repo
+yarn workspace @project-node/web run next typegen   # generate Next route types (needed before tsc on web)
 ```
+
+### TypeScript
+
+- Each app's `tsconfig.json` extends a preset from `@project-node/tsconfig` and only adds app-specific options: `outDir`/`rootDir`/`types` for the server, `paths`/`include` for web. Put options shared by more than one app in the preset.
+- `outDir`, `rootDir`, `paths` and `include` resolve relative to the file that sets them, so keep them in the app's own `tsconfig.json`, never in a preset.
+- `apps/web` uses Next's generated global types (`LayoutProps`, `PageProps`); `tsc` reports them missing until `next typegen` (or `next dev`/`next build`) has written `.next/types`.
+
+### Formatting
+
+- Prettier config lives in `libs/prettier-config/index.js` (`singleQuote`, `trailingComma: "all"`). The root and each app point to it with `"prettier": "@project-node/prettier-config"` in `package.json`; don't add `.prettierrc` files.
+- Prettier skips everything in `.gitignore` plus `.prettierignore` (`.claude/`, `.yarn/`, `yarn.lock`, `next-env.d.ts`).
+- Don't run `yarn format` on files outside the task: reformatting unrelated files makes diffs hard to review. Format only the files you changed (`yarn prettier --write <files>`).
 
 ### Linting
 
@@ -41,10 +60,10 @@ yarn workspace server run test src/app.controller.spec.ts      # a single test f
 
 Two long-lived branches on `origin`:
 
-| Branch    | Role                                         | Receives changes from                       |
-|-----------|----------------------------------------------|---------------------------------------------|
-| `develop` | Integration branch; all day-to-day work      | PRs from work branches                      |
-| `main`    | Stable / release branch                      | Only PRs from `develop` (releases)          |
+| Branch    | Role                                    | Receives changes from              |
+| --------- | --------------------------------------- | ---------------------------------- |
+| `develop` | Integration branch; all day-to-day work | PRs from work branches             |
+| `main`    | Stable / release branch                 | Only PRs from `develop` (releases) |
 
 Day-to-day flow:
 

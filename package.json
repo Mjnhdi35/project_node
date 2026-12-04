@@ -7,6 +7,15 @@
   ],
   "packageManager": "yarn@4.19.0",
   "scripts": {
-    "lint": "yarn workspaces foreach -A -p -i --include 'apps/*' run lint"
+    "lint": "yarn workspaces foreach -A -p -i --include 'apps/*' run lint",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "prettier": "@project-node/prettier-config",
+  "devDependencies": {
+    "@project-node/prettier-config": "workspace:^",
+    "@project-node/tsconfig": "workspace:^",
+    "prettier": "^3.10.0",
+    "typescript": "~6.0.3"
   }
 }

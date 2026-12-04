@@ -1,3 +1,3 @@
-import { createConfig } from "@project-node/eslint-config";
+import { createConfig } from '@project-node/eslint-config';
 
-export default createConfig({ env: "node" });
+export default createConfig({ env: 'node' });

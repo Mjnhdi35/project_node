@@ -1,12 +1,14 @@
 {
-  "name": "web",
+  "name": "@project-node/web",
   "version": "0.1.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "next": "16.5.0",
@@ -15,13 +17,17 @@
   },
   "devDependencies": {
     "@project-node/eslint-config": "workspace:^",
+    "@project-node/prettier-config": "workspace:^",
+    "@project-node/tsconfig": "workspace:^",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10.0.0",
+    "prettier": "^3.10.0",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "~6.0.3"
   },
-  "packageManager": "yarn@4.19.0"
+  "packageManager": "yarn@4.19.0",
+  "prettier": "@project-node/prettier-config"
 }
