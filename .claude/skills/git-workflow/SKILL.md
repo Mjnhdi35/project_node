@@ -21,14 +21,18 @@ Push, open/close/edit/merge a PR, release, delete a remote branch, or change Git
    ```
 
 2. Commit locally. When the user asks: push and `gh pr create --base develop`. The user merges it with **Squash and merge**, so each PR becomes one commit on `develop`.
-3. Release (when the user asks): move `main` forward to `develop`. This adds no commit and needs no PR or back-sync:
+3. Release (when the user asks): fast-forward `main` to the reviewed `develop` commit. This adds no commit and needs no back-sync.
+   1. Review (optional, when the user asks): open a release PR, `gh pr create --base main --head develop`. It shows everything since the last release. Problems found in review are fixed by a normal PR into `develop`; the release PR picks them up because its head is `develop`.
+   2. Release: push the exact commit that was reviewed (the PR's head SHA, or `origin/develop` when there was no review), so commits merged into `develop` during review are not released unseen:
 
-   ```powershell
-   git fetch origin
-   git push origin origin/develop:refs/heads/main
-   ```
+      ```powershell
+      git fetch origin
+      git push origin <reviewed-sha>:refs/heads/main
+      ```
 
-   Never release through a PR from `develop` into `main`. GitHub has no fast-forward merge button: squash, rebase and merge commits all create new commits on `main`, so `main` and `develop` diverge (same content, different SHAs) and the next release push is rejected. A back-sync PR from `main` into `develop` only adds another duplicate. If a user asks to release with a PR, explain this and offer the push above.
+      When that SHA is the release PR's head, GitHub marks the PR as merged by itself.
+
+   Never click a merge button on a PR into `main`. GitHub has no fast-forward merge: squash and rebase both create new commits on `main` (merge commits are blocked by the ruleset), so `main` and `develop` diverge (same content, different SHAs) and the next release push is rejected. A back-sync PR from `main` into `develop` only adds another duplicate. Leave the release PR open until the push marks it merged.
 
    If GitHub rejects the push, `main` has commits `develop` lacks. Stop and report; never force on your own. When `git diff origin/develop origin/main` is empty (the divergence is only duplicate commits), the fix is to reset `main` to `develop`, and only after the user explicitly approves each step: close any back-sync PR, temporarily drop `non_fast_forward` from the `main` ruleset (back up its JSON first), push with a lease on the current `main` SHA, then restore the ruleset from the backup:
 
@@ -46,8 +50,9 @@ Push, open/close/edit/merge a PR, release, delete a remote branch, or change Git
 ## Never
 
 - Commit directly to `develop` or `main`, force-push them, or delete them.
-- Open a PR into `main`, or from `main` into `develop`.
-- Merge a PR with a merge commit. Squash only.
+- Merge a PR into `main` through GitHub (any button). A PR into `main` is only for reviewing a release from `develop`.
+- Open a PR from `main` into `develop`, or into `main` from any branch other than `develop`.
+- Merge a PR into `develop` with a merge commit. Squash only.
 
 ## GitHub settings
 
