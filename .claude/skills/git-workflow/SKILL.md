@@ -23,14 +23,16 @@ Push, open/close/edit/merge a PR, release, delete a remote branch, or change Git
 2. Commit locally. When the user asks: push and `gh pr create --base develop`. The user merges it with **Squash and merge**, so each PR becomes one commit on `develop`.
 3. Release (when the user asks): fast-forward `main` to the reviewed `develop` commit. This adds no commit and needs no back-sync.
    1. Review (optional, when the user asks): open a release PR, `gh pr create --base main --head develop`. It shows everything since the last release. Problems found in review are fixed by a normal PR into `develop`; the release PR picks them up because its head is `develop`.
-   2. Release: push the exact commit that was reviewed (the PR's head SHA, or `origin/develop` when there was no review), so commits merged into `develop` during review are not released unseen:
+   2. Release: fast-forward `main` to the exact commit that was reviewed (the PR's head SHA, or the latest `develop` when there was no review), so commits merged into `develop` during review are not released unseen. The `Release` workflow (`.github/workflows/release.yml`) does it from GitHub, refusing anything that is not on `develop` or not a fast-forward:
+      - On the release PR: add the `release` label. It releases the PR's head commit, and GitHub then marks the PR as merged.
+      - Without a PR: Actions tab > Release > Run workflow (optional `sha`; empty releases the latest `develop`), or `gh workflow run release.yml -f sha=<sha>`.
+
+      The manual equivalent, with the real SHA in place of `REVIEWED_SHA`:
 
       ```powershell
       git fetch origin
-      git push origin <reviewed-sha>:refs/heads/main
+      git push origin REVIEWED_SHA:refs/heads/main
       ```
-
-      When that SHA is the release PR's head, GitHub marks the PR as merged by itself.
 
    Never click a merge button on a PR into `main`. GitHub has no fast-forward merge: squash and rebase both create new commits on `main` (merge commits are blocked by the ruleset), so `main` and `develop` diverge (same content, different SHAs) and the next release push is rejected. A back-sync PR from `main` into `develop` only adds another duplicate. Leave the release PR open until the push marks it merged.
 
@@ -58,3 +60,4 @@ Push, open/close/edit/merge a PR, release, delete a remote branch, or change Git
 
 - Rulesets on `main` and `develop`: no deletion, no force-push, linear history required. A merge commit or a non-fast-forward push is rejected.
 - Default branch is `develop`. Merged PR branches are deleted automatically.
+- The `Release` workflow pushes to `main` with `GITHUB_TOKEN` (`contents: write`). That works without a ruleset bypass because it only fast-forwards. It needs a `release` label in the repo for the PR route.
