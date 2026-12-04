@@ -28,7 +28,15 @@ Push, open/close/edit/merge a PR, release, delete a remote branch, or change Git
    git push origin origin/develop:refs/heads/main
    ```
 
-   If GitHub rejects it, `main` has commits `develop` lacks. Stop and report; never force.
+   Never release through a PR from `develop` into `main`. GitHub has no fast-forward merge button: squash, rebase and merge commits all create new commits on `main`, so `main` and `develop` diverge (same content, different SHAs) and the next release push is rejected. A back-sync PR from `main` into `develop` only adds another duplicate. If a user asks to release with a PR, explain this and offer the push above.
+
+   If GitHub rejects the push, `main` has commits `develop` lacks. Stop and report; never force on your own. When `git diff origin/develop origin/main` is empty (the divergence is only duplicate commits), the fix is to reset `main` to `develop`, and only after the user explicitly approves each step: close any back-sync PR, temporarily drop `non_fast_forward` from the `main` ruleset (back up its JSON first), push with a lease on the current `main` SHA, then restore the ruleset from the backup:
+
+   ```powershell
+   git push --force-with-lease=main:<current-main-sha> origin <develop-sha>:refs/heads/main
+   ```
+
+   If the diff is not empty, `main` has real changes: report them and let the user decide.
 
 ## Naming
 
