@@ -1,0 +1,5 @@
+# Files Prettier should not touch, in addition to .gitignore
+.claude/
+.yarn/
+yarn.lock
+**/next-env.d.ts
