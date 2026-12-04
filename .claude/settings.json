@@ -3,5 +3,25 @@
     "commit": "",
     "pr": "",
     "sessionUrl": false
+  },
+  "permissions": {
+    "ask": [
+      "Bash(git push *)",
+      "Bash(gh pr create *)",
+      "Bash(gh pr merge *)",
+      "Bash(gh pr close *)",
+      "Bash(gh pr edit *)",
+      "Bash(gh pr reopen *)",
+      "Bash(gh api *)",
+      "Bash(gh repo edit *)",
+      "PowerShell(git push *)",
+      "PowerShell(gh pr create *)",
+      "PowerShell(gh pr merge *)",
+      "PowerShell(gh pr close *)",
+      "PowerShell(gh pr edit *)",
+      "PowerShell(gh pr reopen *)",
+      "PowerShell(gh api *)",
+      "PowerShell(gh repo edit *)"
+    ]
   }
 }
