@@ -24,6 +24,20 @@ yarn workspaces foreach -A run <script>   # run a script in every workspace that
 
 No build, lint or test tooling is configured yet. Add it here once it exists, including how to run a single test.
 
+## Commit messages
+
+Every commit (including ones made from a worktree session) follows [Conventional Commits](https://www.conventionalcommits.org/):
+
+```
+<type>(<optional scope>): <short imperative summary>
+```
+
+- Allowed types: `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`, `revert`.
+- Scope is the workspace or area touched, e.g. `feat(web): add login page`, `chore(repo): configure yarn workspaces`.
+- Summary in lowercase imperative, no trailing period, at most ~72 characters. Add a body after a blank line when the why isn't obvious.
+- Breaking changes: add `!` after the type/scope (`feat(api)!: ...`) and a `BREAKING CHANGE:` footer.
+- Never use vague messages such as `update`, `fix stuff` or `wip`.
+
 ## Environment notes (Windows)
 
 - Node is managed by nvm-windows (`C:\nvm4w\nodejs`), with Corepack enabled.
