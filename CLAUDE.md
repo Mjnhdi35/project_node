@@ -16,6 +16,12 @@ Scripts live in each `package.json`. Root: `yarn lint` and `yarn typecheck` (all
 - App configs stay thin: `eslint.config.*` calls `createConfig`, `tsconfig.json` extends a `@project-node/tsconfig` preset, Prettier lives only at the root: the root `package.json` `"prettier"` key, `.prettierignore` and the `prettier` dependency; apps declare none of these (no `.prettierrc`). Format only the files you change.
 - `apps/web`: `tsc` needs `next typegen` first, or Next's global types (`LayoutProps`) are missing. Its `typecheck` script does both.
 
+## Working in this repo
+
+- Use the `workspace-context` skill before reading code: pick the workspace the task is about and search only inside it.
+- Use the `code-without-commit` skill for coding tasks: edit and verify, but leave staging and commits to the user unless they ask.
+- Don't read `node_modules/` (except `node_modules/next/dist/docs/`) or build output (`dist/`, `.next/`). A hook (`.claude/hooks/block-deps-read.mjs`) enforces it.
+
 ## Git and GitHub
 
 `develop` gets squash-merged PRs. A release fast-forwards `main` to `develop`. Use the `git-workflow` skill for any branch, commit, push, PR or release work. Never push, open or merge a PR, release, or change GitHub settings unless the user asks for that specific action.

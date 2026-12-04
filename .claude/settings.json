@@ -6,6 +6,7 @@
   },
   "permissions": {
     "ask": [
+      "Bash(git commit *)",
       "Bash(git push *)",
       "Bash(gh pr create *)",
       "Bash(gh pr merge *)",
@@ -14,6 +15,7 @@
       "Bash(gh pr reopen *)",
       "Bash(gh api *)",
       "Bash(gh repo edit *)",
+      "PowerShell(git commit *)",
       "PowerShell(git push *)",
       "PowerShell(gh pr create *)",
       "PowerShell(gh pr merge *)",
@@ -22,6 +24,20 @@
       "PowerShell(gh pr reopen *)",
       "PowerShell(gh api *)",
       "PowerShell(gh repo edit *)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Read|Grep|Glob|Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/block-deps-read.mjs\"",
+            "timeout": 10
+          }
+        ]
+      }
     ]
   }
 }
