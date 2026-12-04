@@ -19,4 +19,4 @@ Scripts live in each `package.json`. Root: `yarn lint` (all apps in parallel), `
 
 ## Git and GitHub
 
-Use the `git-workflow` skill for branches, commits, pushes, PRs and releases. Never push, open or merge a PR, or change GitHub settings unless the user asks for that specific action.
+`develop` gets squash-merged PRs. A release fast-forwards `main` to `develop`. Use the `git-workflow` skill for any branch, commit, push, PR or release work. Never push, open or merge a PR, release, or change GitHub settings unless the user asks for that specific action.
