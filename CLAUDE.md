@@ -4,13 +4,22 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project state
 
-A Yarn 4 monorepo skeleton with no source code yet. The root `package.json` is `private` and declares the workspaces `apps/*` and `packages/*`; those folders don't exist until the first workspace is added.
+A Yarn 4 monorepo. The root `package.json` is `private` and declares the workspaces `apps/*` and `libs/*`:
+
+- `apps/server`: NestJS API (Vitest for tests).
+- `apps/web`: Next.js app.
+- `libs/eslint-config` (`@project-node/eslint-config`): the shared ESLint config every app uses.
+- `libs/tsconfig` (`@project-node/tsconfig`): shared `tsconfig` presets (`base.json`, `nestjs.json`, `nextjs.json`).
+- `libs/prettier-config` (`@project-node/prettier-config`): the shared Prettier config.
+
+Everything is TypeScript. All workspaces use one TypeScript version, `~6.0.3`, declared in the root and in every workspace that needs it (`apps/server` must declare its own because it isn't hoisted). Keep the ranges identical when upgrading. Stay on 6.0.x for now: `typescript-eslint` supports `<6.1`, `@nestjs/cli` pins `~6.0`, and TypeScript 7 is the native (Go) compiler, which Smart App Control may block like other unsigned binaries.
 
 ## Package manager
 
 - Use **Yarn 4** (pinned via `packageManager` in `package.json`, provided by Corepack). Do not use npm or pnpm here; they would create a conflicting lockfile.
 - **Plug'n'Play is deliberately disabled**: `.yarnrc.yml` sets `nodeLinker: node-modules`, so dependencies live in a normal `node_modules`. Do not switch back to PnP or add `.pnp.cjs`.
-- Workspaces reference each other with the `workspace:` protocol, e.g. `"@scope/lib": "workspace:^"`.
+- Workspaces reference each other with the `workspace:` protocol, e.g. `"@project-node/eslint-config": "workspace:^"`.
+- **`apps/server` is not hoisted**: its `package.json` sets `"installConfig": { "hoistingLimits": "workspaces" }`, so all of its dependencies (including every `@nestjs/*` package) live in `apps/server/node_modules`. This is Yarn 4's replacement for Yarn 1's `workspaces.nohoist`, which Yarn 4 ignores (it only warns `YN0057`). Yarn 4 has no per-package nohoist; the limit applies to the whole workspace.
 
 ## Commands
 
@@ -20,18 +29,41 @@ yarn workspaces list                      # show detected workspaces
 yarn workspace <name> add <pkg>           # add a dependency to one workspace
 yarn workspace <name> run <script>        # run a script in one workspace
 yarn workspaces foreach -A run <script>   # run a script in every workspace that has it
+yarn lint                                 # lint all apps/* in parallel
+yarn workspace @project-node/server run lint   # lint one app
+yarn workspace @project-node/server run test   # server unit tests (Vitest)
+yarn workspace @project-node/server run test src/app.controller.spec.ts   # a single test file
+yarn format:check                         # check formatting of the whole repo (read-only)
+yarn format                               # format the whole repo
+yarn workspace @project-node/web run next typegen   # generate Next route types (needed before tsc on web)
 ```
 
-No build, lint or test tooling is configured yet. Add it here once it exists, including how to run a single test.
+### TypeScript
+
+- Each app's `tsconfig.json` extends a preset from `@project-node/tsconfig` and only adds app-specific options: `outDir`/`rootDir`/`types` for the server, `paths`/`include` for web. Put options shared by more than one app in the preset.
+- `outDir`, `rootDir`, `paths` and `include` resolve relative to the file that sets them, so keep them in the app's own `tsconfig.json`, never in a preset.
+- `apps/web` uses Next's generated global types (`LayoutProps`, `PageProps`); `tsc` reports them missing until `next typegen` (or `next dev`/`next build`) has written `.next/types`.
+
+### Formatting
+
+- Prettier config lives in `libs/prettier-config/index.js` (`singleQuote`, `trailingComma: "all"`). The root and each app point to it with `"prettier": "@project-node/prettier-config"` in `package.json`; don't add `.prettierrc` files.
+- Prettier skips everything in `.gitignore` plus `.prettierignore` (`.claude/`, `.yarn/`, `yarn.lock`, `next-env.d.ts`).
+- Don't run `yarn format` on files outside the task: reformatting unrelated files makes diffs hard to review. Format only the files you changed (`yarn prettier --write <files>`).
+
+### Linting
+
+- ESLint only (flat config). Do not add oxlint or other linters that ship native binaries: Smart App Control blocks them (see **Environment notes**).
+- The shared config is `libs/eslint-config/index.js`: `@eslint/js` recommended + `typescript-eslint` recommended (not type-aware), for `.js/.mjs/.cjs/.ts/.tsx`. It exports `createConfig({ env, ignores })`; `env` is `"node"`, `"browser"` or both.
+- Each app has a one-line `eslint.config.*` that calls `createConfig`, and a `lint` script `eslint .`. Change rules in the shared config, not per app, unless an app really differs.
 
 ## Git workflow (GitHub)
 
 Two long-lived branches on `origin`:
 
-| Branch    | Role                                         | Receives changes from                       |
-|-----------|----------------------------------------------|---------------------------------------------|
-| `develop` | Integration branch; all day-to-day work      | PRs from work branches                      |
-| `main`    | Stable / release branch                      | Only PRs from `develop` (releases)          |
+| Branch    | Role                                    | Receives changes from              |
+| --------- | --------------------------------------- | ---------------------------------- |
+| `develop` | Integration branch; all day-to-day work | PRs from work branches             |
+| `main`    | Stable / release branch                 | Only PRs from `develop` (releases) |
 
 Day-to-day flow:
 
