@@ -14,6 +14,14 @@
       "Bash(gh pr reopen *)",
       "Bash(gh api *)",
       "Bash(gh repo edit *)",
+      "Bash(git * push *)",
+      "Bash(gh workflow run *)",
+      "Bash(gh workflow enable *)",
+      "Bash(gh run rerun *)",
+      "Bash(gh release *)",
+      "Bash(gh label *)",
+      "Bash(gh secret *)",
+      "Bash(gh variable *)",
       "PowerShell(git push *)",
       "PowerShell(gh pr create *)",
       "PowerShell(gh pr merge *)",
@@ -21,7 +29,15 @@
       "PowerShell(gh pr edit *)",
       "PowerShell(gh pr reopen *)",
       "PowerShell(gh api *)",
-      "PowerShell(gh repo edit *)"
+      "PowerShell(gh repo edit *)",
+      "PowerShell(git * push *)",
+      "PowerShell(gh workflow run *)",
+      "PowerShell(gh workflow enable *)",
+      "PowerShell(gh run rerun *)",
+      "PowerShell(gh release *)",
+      "PowerShell(gh label *)",
+      "PowerShell(gh secret *)",
+      "PowerShell(gh variable *)"
     ]
   },
   "hooks": {

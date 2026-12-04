@@ -24,8 +24,8 @@ Push, open/close/edit/merge a PR, release, delete a remote branch, or change Git
 3. Release (when the user asks): fast-forward `main` to the reviewed `develop` commit. This adds no commit and needs no back-sync.
    1. Review (optional, when the user asks): open a release PR, `gh pr create --base main --head develop`. It shows everything since the last release. Problems found in review are fixed by a normal PR into `develop`; the release PR picks them up because its head is `develop`.
    2. Release: fast-forward `main` to the exact commit that was reviewed (the PR's head SHA, or the latest `develop` when there was no review), so commits merged into `develop` during review are not released unseen. The `Release` workflow (`.github/workflows/release.yml`) does it from GitHub, refusing anything that is not on `develop` or not a fast-forward:
-      - On the release PR: add the `release` label. It releases the PR's head commit, and GitHub then marks the PR as merged.
-      - Without a PR: Actions tab > Release > Run workflow (optional `sha`; empty releases the latest `develop`), or `gh workflow run release.yml -f sha=<sha>`.
+      - Actions tab > Release > Run workflow on `develop`, or `gh workflow run release.yml --ref develop -f sha=REVIEWED_SHA`. After a review, always pass the PR's reviewed head SHA (`gh pr view <n> --json headRefOid`, read when the review ended). An empty `sha` releases the latest `develop`; use it only when there was no review. When the SHA is the release PR's head, GitHub marks the PR as merged.
+      - There is no label trigger: a label always released the PR's current head, which moves with `develop`, not the reviewed commit.
 
       The manual equivalent, with the real SHA in place of `REVIEWED_SHA`:
 
@@ -60,4 +60,4 @@ Push, open/close/edit/merge a PR, release, delete a remote branch, or change Git
 
 - Rulesets on `main` and `develop`: no deletion, no force-push, linear history required. A merge commit or a non-fast-forward push is rejected.
 - Default branch is `develop`. Merged PR branches are deleted automatically.
-- The `Release` workflow pushes to `main` with `GITHUB_TOKEN` (`contents: write`). That works without a ruleset bypass because it only fast-forwards. It needs a `release` label in the repo for the PR route.
+- The `Release` workflow pushes to `main` with `GITHUB_TOKEN` (`contents: write`, granted to its one job only). That works without a ruleset bypass because it only fast-forwards. It runs only from `develop`, and pins `actions/checkout` to a commit SHA: keep actions pinned by SHA with the version in a comment.
