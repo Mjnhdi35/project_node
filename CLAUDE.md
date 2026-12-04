@@ -19,7 +19,7 @@ Scripts live in each `package.json`. Root: `yarn lint` and `yarn typecheck` (all
 ## Working in this repo
 
 - Use the `workspace-context` skill before reading code: pick the workspace the task is about and search only inside it.
-- Use the `code-without-commit` skill for coding tasks: edit and verify, but leave staging and commits to the user unless they ask.
+- Use the `complete-code` skill for coding tasks: finished code only, no TODOs, placeholder comments or stubs. If something can't be finished, say so in the reply instead.
 - Don't read `node_modules/` (except `node_modules/next/dist/docs/`) or build output (`dist/`, `.next/`). A hook (`.claude/hooks/block-deps-read.mjs`) enforces it.
 
 ## Git and GitHub
