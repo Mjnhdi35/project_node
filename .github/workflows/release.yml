@@ -1,27 +1,15 @@
-# Release: fast-forward main to a commit on develop. No merge, no new commit,
-# so main and develop keep the same SHAs. GitHub's PR merge buttons can't do
-# this (squash and rebase always create new commits).
-#
-# Two ways to start it:
-# - Actions tab > Release > Run workflow (optional: the develop SHA to release;
-#   empty releases the latest develop).
-# - Add the `release` label to an open PR from develop into main: it releases
-#   that PR's head commit, and GitHub then marks the PR as merged.
+# Fast-forward push, because GitHub's squash and rebase merges create new commits and split main from develop.
 name: Release
 
 on:
   workflow_dispatch:
     inputs:
       sha:
-        description: Commit on develop to release (empty = latest develop)
+        description: Full or short SHA of the develop commit to release (empty = latest develop)
         required: false
         default: ''
-  pull_request:
-    types: [labeled]
-    branches: [main]
 
-permissions:
-  contents: write
+permissions: {}
 
 concurrency:
   group: release
@@ -29,14 +17,12 @@ concurrency:
 
 jobs:
   fast-forward:
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event.label.name == 'release' &&
-       github.event.pull_request.head.ref == 'develop' &&
-       github.event.pull_request.head.repo.full_name == github.repository)
+    if: github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: develop
           fetch-depth: 0
@@ -44,11 +30,18 @@ jobs:
       - name: Fast-forward main
         env:
           INPUT_SHA: ${{ inputs.sha }}
-          PR_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          target="${PR_SHA:-${INPUT_SHA:-origin/develop}}"
-          sha="$(git rev-parse --verify "${target}^{commit}")"
+          if [ -n "$INPUT_SHA" ]; then
+            if ! [[ "$INPUT_SHA" =~ ^[0-9a-f]{7,40}$ ]]; then
+              echo "::error::sha must be 7 to 40 lowercase hex characters."
+              exit 1
+            fi
+            target="$INPUT_SHA"
+          else
+            target="origin/develop"
+          fi
+          sha="$(git rev-parse --verify --end-of-options "${target}^{commit}")"
 
           if ! git merge-base --is-ancestor "$sha" origin/develop; then
             echo "::error::$sha is not on develop."
