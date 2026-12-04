@@ -68,10 +68,10 @@ Two long-lived branches on `origin`:
 Day-to-day flow:
 
 1. `git fetch origin`, then branch from `origin/develop` (see **Branch names**).
-2. Commit following **Commit messages**, push the work branch, and open a PR with `--base develop`. Title it in Conventional Commit form; it becomes the squash commit.
+2. Commit locally following **Commit messages**, report the result, and **stop**. Push the work branch only when the user asks; open a PR (`--base develop`, titled in Conventional Commit form, since it becomes the squash commit) only when the user asks.
 3. The user reviews and squash-merges it. GitHub deletes the work branch automatically.
 4. Release: a PR from `develop` into `main` (`--base main --head develop`), titled e.g. `chore(release): <summary>`, merged with a merge commit.
-5. Right after a release is merged, fast-forward `develop` to `main` so the two point at the same commit:
+5. After a release is merged, and once the user asks for it, fast-forward `develop` to `main` so the two point at the same commit:
    ```powershell
    git fetch origin
    git push origin origin/main:refs/heads/develop
@@ -80,7 +80,8 @@ Day-to-day flow:
 
 Rules:
 
-- **Claude never merges a pull request** (into `develop` or `main`) and never enables auto-merge unless the user explicitly asks for that specific PR in chat. Claude's job ends at an open PR; the user merges.
+- **Nothing leaves this machine without an explicit request.** Claude does not push, open/close/edit a PR, merge, delete remote branches, or change GitHub settings (rulesets, default branch, repo options) unless the user asks for that specific action in the current conversation. A request to change code ("switch to ESLint", "fix the lint error") covers editing, verifying and, if asked, committing locally, never pushing or opening a PR. This file describing a step (e.g. "open a PR") is not a request to do it. When the local work is done, report it and ask whether to push / open a PR.
+- **Claude never merges a pull request** (into `develop` or `main`) and never enables auto-merge unless the user explicitly asks for that specific PR. The user merges.
 - Never commit directly to `main` or `develop`, and never force-push or delete them. Apart from the post-release fast-forward above, every change goes through a pull request.
 - Every change lands in `develop` first and reaches `main` only through a release PR from `develop`. A work branch never targets `main`, urgent fixes included (`fix/*` → `develop` → release).
 - If `main` ever gets ahead of `develop` with real changes (something merged into `main` by mistake), open a PR from `main` into `develop` and merge it with a merge commit before other work.
