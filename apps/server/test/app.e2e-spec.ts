@@ -36,11 +36,12 @@ describe('App (e2e)', () => {
       .expect({ status: 'ok' });
   });
 
-  it('answers /ready', () => {
-    return request(app.getHttpServer())
-      .get('/ready')
-      .expect(200)
-      .expect((res) => expect(res.body.status).toBe('ok'));
+  it('answers /ready with the database check up', async () => {
+    const res = await request(app.getHttpServer()).get('/ready').expect(200);
+    expect(res.body).toMatchObject({
+      status: 'ok',
+      info: { database: { status: 'up' } },
+    });
   });
 
   it('echoes a well-formed X-Request-Id and replaces a malformed one', async () => {

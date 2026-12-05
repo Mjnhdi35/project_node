@@ -24,6 +24,7 @@ A rule with a `Check:` is verified by running it. Verify a rule without one by r
 - Test: `yarn workspace @project-node/server test` (and `test:e2e`), or `yarn workspace @project-node/zod test`. `apps/web` has no tests yet.
 - Format: `yarn format:check` or `yarn format:write`, scoped to the folder you run them from.
 - Local services: `yarn infra:up`, `infra:down`, `infra:logs`.
+- Database (needs `yarn infra:up` and `DATABASE_URL` in `apps/server/.env`): `yarn workspace @project-node/server migration:run`, also `migration:show`, `migration:revert`, `migration:generate <path>`. Server e2e tests need the local Postgres too. Details: `apps/server/README.md`.
 - Quality gates for the current change: `yarn gates`. Each check gets PASS, FAIL, NOT_RUN or NOT_APPLICABLE, recorded with its evidence.
 - Workflow tasks: `yarn task status`, `yarn task advance`. The workflow's own tests: `yarn workflow:test`.
 

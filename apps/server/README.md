@@ -31,6 +31,33 @@
 $ yarn install
 ```
 
+## Database
+
+The server uses TypeORM on Postgres. Locally, start the Docker Postgres from the repo root with `yarn infra:up`, and set `DATABASE_URL` in `apps/server/.env` (see `.env.example`). The app refuses to start without it, and `GET /ready` reports the database check.
+
+The schema changes only through migrations; the app never synchronizes it and never runs migrations on startup. From `apps/server`:
+
+```bash
+# apply pending migrations
+$ yarn migration:run
+
+# list migrations and whether each is applied
+$ yarn migration:show
+
+# undo the last applied migration
+$ yarn migration:revert
+
+# generate a migration from entity changes
+$ yarn migration:generate src/database/migrations/<Name>
+
+# create an empty migration to write by hand
+$ yarn migration:create src/database/migrations/<Name>
+```
+
+The CLI runs on the build (`nest build` first) with `src/database/data-source.ts`, which shares its options with the app. After generating or creating a migration, read its SQL, add its class to the list in `src/database/migrations/index.ts`, and add any new entity to `entities` in `src/database/database.options.ts`.
+
+The e2e tests (`yarn test:e2e`) need the Docker Postgres running; they use `DATABASE_URL` or the local default, and the migration test works on a throwaway database.
+
 ## Compile and run the project
 
 ```bash
