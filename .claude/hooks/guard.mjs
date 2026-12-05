@@ -4,6 +4,10 @@
 // so the user decides; it never silently allows or blocks everything.
 // If node itself can't start, Claude Code fails open: the permission rules in
 // settings.json repeat the most important limits for that case.
+// Limits: command checks are lexical (lib/shell.mjs). They see through quotes,
+// chains, pipes, substitutions and nested shells, but not through variables,
+// aliases, eval, or a script file written first and run later. The secret
+// scan uses high-confidence patterns; it is not a full secret scanner.
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { evaluateCommand, evaluateRead, evaluateWrite } from './lib/policy.mjs';

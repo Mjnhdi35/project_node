@@ -119,6 +119,10 @@ const CASES = [
   ['git status --short | grep -v node_modules', 'allow', 'node_modules as a grep pattern is not a read'],
   ["find apps -path '*/node_modules' -prune -o -name '*.ts' -print", 'allow', 'node_modules as a find filter is not a read'],
   ['grep -rn --exclude-dir=node_modules TODO apps', 'allow', 'excluding node_modules'],
+  ['cat -e node_modules/x/package.json', 'deny', 'a flag without a value does not hide the path'],
+  ['ls -g dist', 'deny', 'ls flags take no value'],
+  ['sed -e s/a/b/ node_modules/x/a.js', 'deny', 'sed script skipped, path still checked'],
+  ["rg -g '*.ts' foo node_modules", 'deny', 'rg glob skipped, path still checked'],
   ['yarn workspace @project-node/server build', 'allow', 'building into dist is not reading it'],
   ['rm -rf apps/server/dist && yarn build', 'allow'],
 ];

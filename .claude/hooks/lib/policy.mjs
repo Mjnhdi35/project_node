@@ -41,7 +41,18 @@ const SELF_CONFIG = /^\.claude\/(settings(\.local)?\.json$|hooks\/)/;
 const READERS = new Set(['cat', 'type', 'head', 'tail', 'less', 'more', 'get-content', 'gc', 'bat', 'nl', 'strings', 'xxd', 'od', 'copy', 'cp', 'scp', 'base64', 'certutil', 'select-string', 'sls', 'grep', 'rg', 'awk', 'sed']);
 const LISTERS = new Set([...READERS, 'egrep', 'ag', 'find', 'ls', 'dir', 'tree', 'du', 'wc', 'get-childitem', 'gci']);
 const PATTERN_FIRST = new Set(['grep', 'egrep', 'rg', 'ag', 'select-string', 'sls']);
-const NAME_FLAGS = new Set(['-name', '-iname', '-path', '-ipath', '-regex', '-e', '--exclude', '--exclude-dir', '-g', '--glob', '-pattern']);
+// Flags whose next argument is a pattern or a name filter, not a path, per program.
+const GREP_FLAGS = ['-e', '--exclude', '--exclude-dir', '--include'];
+const VALUE_FLAGS = {
+  find: ['-name', '-iname', '-path', '-ipath', '-regex', '-iregex', '-wholename'],
+  grep: GREP_FLAGS,
+  egrep: GREP_FLAGS,
+  rg: ['-e', '-g', '--glob', '--iglob', '-t', '--type'],
+  ag: ['-G', '--ignore'],
+  sed: ['-e'],
+  'select-string': ['-pattern'],
+  sls: ['-pattern'],
+};
 const DOWNLOADERS = new Set(['curl', 'wget', 'iwr', 'irm', 'invoke-webrequest', 'invoke-restmethod']);
 const INTERPRETERS = new Set(['sh', 'bash', 'zsh', 'iex', 'invoke-expression', 'python', 'python3', 'node', 'pwsh', 'powershell']);
 const RM = new Set(['rm', 'rmdir', 'remove-item', 'ri', 'del', 'erase', 'rd']);
@@ -61,11 +72,12 @@ const shortFlag = (args, letter) => args.some((a) => /^-[a-zA-Z]+$/.test(a) && a
 /** Path arguments of a read or list command: skips flags, a grep pattern, and name filters such as `find -path`. */
 function pathArgs(prog, args) {
   const paths = [];
+  const valueFlags = VALUE_FLAGS[prog] ?? [];
   let patternSeen = !PATTERN_FIRST.has(prog);
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
-    if (NAME_FLAGS.has(a.toLowerCase())) {
-      if (a === '-e') patternSeen = true;
+    if (valueFlags.includes(prog === 'select-string' || prog === 'sls' ? a.toLowerCase() : a)) {
+      if (a === '-e' || a.toLowerCase() === '-pattern') patternSeen = true;
       i++;
       continue;
     }
