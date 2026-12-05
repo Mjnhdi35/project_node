@@ -1,6 +1,6 @@
 ---
 name: change-review
-description: Review the current branch's changes against this repo's rules with fresh eyes - correctness against the acceptance criteria, contracts, tests, scope and docs - and report ranked findings with file and line. Runs in a forked context and changes nothing. Use for medium and complex changes before a PR, or when the user asks for a review.
+description: Review the current branch's changes against this repo's rules with fresh eyes - correctness against the acceptance criteria, contracts, tests, scope and docs - and report ranked findings with file and line. Runs in a forked context and changes nothing. Use for complex changes before a PR, or when the user asks for a review.
 argument-hint: "[acceptance criteria and checks already run; base ref, default origin/develop]"
 context: fork
 ---

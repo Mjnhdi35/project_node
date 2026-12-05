@@ -47,7 +47,7 @@ Push, open/close/edit/merge a PR, release, delete a remote branch, or change Git
 ## Commits and pull requests
 
 1. Before committing, the definition of done in `CLAUDE.md` holds, and `git diff` shows only what the task needed.
-2. Group the changes into commits by concern (`.claude/rules/git.md`): shared config and libs first, then the apps that use them; formatting-only changes in their own `style:` commit; `package.json` with `yarn.lock`.
+2. Group the changes into commits as `.claude/rules/git.md` says, with shared config and libs first, then the apps that use them.
 3. Read `git status --short`, stage files by name, and commit each group. Afterwards `git status --short` is clean, or holds only files deliberately left out (list them in the report).
 4. Before a PR: `git fetch origin`, then `git merge-base --is-ancestor origin/develop HEAD`. If it fails, rebase onto `origin/develop` before the first push, or merge it after, and run `yarn verify` again.
 5. Draft the PR. Title: the squash commit, `<type>(<scope>): <summary>`. Body:
