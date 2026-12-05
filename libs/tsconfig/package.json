@@ -9,7 +9,8 @@
   "exports": {
     "./base.json": "./base.json",
     "./nestjs.json": "./nestjs.json",
-    "./nextjs.json": "./nextjs.json"
+    "./nextjs.json": "./nextjs.json",
+    "./library.json": "./library.json"
   },
   "peerDependencies": {
     "typescript": "~6.0.3"
