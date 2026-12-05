@@ -1,6 +1,6 @@
 ---
 name: git-workflow
-description: This repo's git and GitHub policy (develop/main, branch and commit naming, squash-merged PRs, fast-forward releases, divergence fixes). Use before creating a branch, and for any release or question about the branching model. pr-preparation loads it for commits, pushes and PRs.
+description: This repo's git and GitHub policy and procedure - branches, commits, preparing and opening a PR, squash merges, fast-forward releases and divergence fixes. Use before creating a branch, committing, pushing, opening a PR or releasing, and for questions about the branching model.
 ---
 
 # Git and GitHub workflow
@@ -20,7 +20,7 @@ Push, open/close/edit/merge a PR, release, delete a remote branch, or change Git
    git switch -c <type>/<short-kebab-description> origin/develop
    ```
 
-2. Commit locally. When the user asks: push and `gh pr create --base develop`. The user merges it with **Squash and merge**, so each PR becomes one commit on `develop`.
+2. Commit locally (see below). When the user asks: push and open the PR. The user merges it with **Squash and merge**, so each PR becomes one commit on `develop`.
 3. Release (when the user asks): fast-forward `main` to the reviewed `develop` commit. This adds no commit and needs no back-sync.
    1. Review (optional, when the user asks): open a release PR, `gh pr create --base main --head develop`. It shows everything since the last release. Problems found in review are fixed by a normal PR into `develop`; the release PR picks them up because its head is `develop`.
    2. Release: fast-forward `main` to the exact commit that was reviewed (the PR's head SHA, or the latest `develop` when there was no review), so commits merged into `develop` during review are not released unseen. The `Release` workflow (`.github/workflows/release.yml`) does it from GitHub, refusing anything that is not on `develop` or not a fast-forward:
@@ -43,6 +43,19 @@ Push, open/close/edit/merge a PR, release, delete a remote branch, or change Git
    ```
 
    If the diff is not empty, `main` has real changes: report them and let the user decide.
+
+## Commits and pull requests
+
+1. Before committing, the definition of done in `CLAUDE.md` holds, and `git diff` shows only what the task needed.
+2. Group the changes into commits as `.claude/rules/git.md` says, with shared config and libs first, then the apps that use them.
+3. Read `git status --short`, stage files by name, and commit each group. Afterwards `git status --short` is clean, or holds only files deliberately left out (list them in the report).
+4. Before a PR: `git fetch origin`, then `git merge-base --is-ancestor origin/develop HEAD`. If it fails, rebase onto `origin/develop` before the first push, or merge it after, and run `yarn verify` again.
+5. Draft the PR. Title: the squash commit, `<type>(<scope>): <summary>`. Body:
+   - **Summary**: what and why, per workspace
+   - **How to test**: the exact commands, from setup to verify
+   - **Results**: the checks you ran and their outcomes; nothing you didn't run
+   - **Risks / follow-ups**
+6. Push (`git push -u origin <branch>`) and open the PR only when the user's own words asked for it; otherwise show the draft and stop. Write the body to a file outside the repo and run `gh pr create --base develop --title "<title>" --body-file <file>`. Never pass `--auto` or `--admin`.
 
 ## Naming
 
