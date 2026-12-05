@@ -1,6 +1,7 @@
 ---
 name: complete-code
 description: Write complete, working code with no placeholder comments, TODOs or stubs left for later. Use for every task that writes or changes code in this repo (features, fixes, refactors, tests, config).
+user-invocable: false
 ---
 
 # Finish the code, don't describe it
@@ -28,4 +29,4 @@ If the task is too big, blocked (missing requirement, unknown API, a decision on
 
 ## Before you report done
 
-Search the files you changed for the patterns above (`TODO|FIXME|XXX|HACK|not implemented|\.skip\(|\.todo\(`) and remove any you added. Then run the workspace's checks (`yarn lint`, `yarn typecheck`, and tests when behaviour changed) from that workspace's folder.
+Search the code you changed for the patterns above and remove any you added. `git diff -U0 HEAD -- '*.ts' '*.tsx' '*.js' '*.mjs' | grep -nE '^\+.*(TODO|FIXME|XXX|HACK|[Nn]ot implemented|\.skip\(|\.todo\()'` must print nothing. Search new, untracked files directly. Then meet the definition of done in `CLAUDE.md`.

@@ -1,6 +1,7 @@
 ---
 name: workspace-context
 description: Where things live in this monorepo and how to read only what a task needs. Use at the start of any task that reads or changes code, before searching or opening files, to pick the right workspace, folder and files instead of scanning the whole repo.
+user-invocable: false
 ---
 
 # Read the workspace the task is about, not the repo
@@ -14,6 +15,7 @@ Work out the target workspace first, then stay inside it. Widen the search only 
 | API, endpoint, controller, service, module, NestJS, database access, auth | `apps/server` | `apps/server/AGENTS.md`, then the matching `apps/server/.claude/skills/nestjs-*` skill |
 | page, layout, component, UI, styling, Next.js, route in the browser | `apps/web` | `apps/web/AGENTS.md` |
 | lint rule, TypeScript option, Prettier option for every app | `libs/eslint-config`, `libs/tsconfig`, `libs/prettier-config` | that lib's `package.json` and its one config file |
+| schema, validation shape or helper shared by apps | `libs/zod` | `libs/zod/src/index.ts`, then `.claude/rules/libs.md` |
 | Postgres, pgAdmin, Docker, local services | `infra/` | `infra/compose.yaml` |
 | scripts, dependencies, workspaces, CI | root | root `package.json`, `.github/workflows/` |
 
@@ -23,7 +25,8 @@ If the user is in a workspace folder (their terminal, or a path they pasted), th
 
 - `apps/server`: NestJS, ESM, Vitest. `src/main.ts` boots the app, `src/app.module.ts` is the root module, features go in `src/<feature>/` as `<feature>.module.ts`, `.controller.ts`, `.service.ts`, with `*.spec.ts` beside them. E2E tests in `test/`. Relative imports end in `.js`.
 - `apps/web`: Next.js App Router. Routes are folders under `app/` (`page.tsx`, `layout.tsx`), static files in `public/`. Next's own docs: `node_modules/next/dist/docs/` (the only place under `node_modules` you may read).
-- `libs/*`: one config file each. Change shared behaviour here, never per app.
+- `libs/tsconfig`, `libs/eslint-config`, `libs/prettier-config`: config files read as source. Change shared behaviour here, never per app.
+- `libs/zod`: TypeScript in `src/`, exported from `src/index.ts`. It is built to `dist`, so run `yarn build:libs` after changing it.
 - `infra/`: `compose.yaml`, `.env.example`, `pgadmin/servers.json`.
 
 ## 3. Search narrowly
@@ -44,4 +47,6 @@ A hook in `.claude/settings.json` blocks reads of `node_modules` and `dist` with
 
 ## 5. Running commands
 
-Run a workspace's scripts from its folder, or with `yarn workspace @project-node/<server|web> run <script>` from the root. Root scripts (`yarn lint`, `yarn typecheck`) run every app; use them only when the change is shared.
+Run a workspace's scripts from its folder, or with `yarn workspace @project-node/<server|web|zod> run <script>` from the root. Root scripts (`yarn lint`, `yarn typecheck`) run every app and `libs/zod`; use them when the change is shared. The `nestjs-*` skills write commands with `npm` and `npx`; here, run the same script with `yarn workspace @project-node/server run <script>`, or the same binary with `yarn workspace @project-node/server exec <cmd>`.
+
+The `nestjs-*` skills live in `apps/server/.claude/skills/`. They load the first time a file under `apps/server/` is read or edited, so read `apps/server/AGENTS.md` before invoking one.
