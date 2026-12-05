@@ -7,8 +7,9 @@
   ],
   "packageManager": "yarn@4.19.0",
   "scripts": {
-    "lint": "yarn workspaces foreach -A -p -i --include 'apps/*' run lint",
-    "typecheck": "yarn workspaces foreach -A -p -i --include 'apps/*' run typecheck",
+    "build:libs": "yarn workspaces foreach -A -t --include 'libs/*' run build",
+    "lint": "yarn workspaces foreach -A -p -i --include 'apps/*' --include 'libs/zod' run lint",
+    "typecheck": "yarn workspaces foreach -A -p -i --include 'apps/*' --include 'libs/zod' run typecheck",
     "format:write": "prettier --write \"$INIT_CWD\"",
     "format:check": "prettier --check \"$INIT_CWD\"",
     "infra:up": "docker compose -f infra/compose.yaml up -d",

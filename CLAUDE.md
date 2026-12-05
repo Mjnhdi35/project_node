@@ -5,8 +5,9 @@ Yarn 4 monorepo, TypeScript everywhere. Workspaces:
 - `apps/server`: NestJS API (ESM, Vitest). See `apps/server/AGENTS.md`.
 - `apps/web`: Next.js app. See `apps/web/AGENTS.md`.
 - `libs/eslint-config`, `libs/tsconfig`, `libs/prettier-config`: shared configs (`@project-node/*`). Change shared behaviour here, not per app.
+- `libs/zod` (`@project-node/zod`): shared Zod schemas, built to its `dist` with `tsc`. Import `z` from it, not from `zod`, so every workspace shares one Zod instance. Build it before the apps use it: `yarn build:libs` at the root, after `yarn install` and after changing a lib.
 
-Scripts live in each `package.json`. Root: `yarn lint` and `yarn typecheck` (all apps in parallel; each app also has its own), `yarn format:write` / `yarn format:check` (scoped to the folder you run them from, so `apps/server` checks only the server), `yarn infra:up` / `infra:down` / `infra:logs` (local Postgres and pgAdmin from `infra/compose.yaml`).
+Scripts live in each `package.json`. Root: `yarn build:libs` (cleans and builds every lib with a `build` script), `yarn lint` and `yarn typecheck` (all apps and `libs/zod` in parallel; each workspace also has its own), `yarn format:write` / `yarn format:check` (scoped to the folder you run them from, so `apps/server` checks only the server), `yarn infra:up` / `infra:down` / `infra:logs` (local Postgres and pgAdmin from `infra/compose.yaml`).
 
 ## Rules
 
