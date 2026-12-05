@@ -14,7 +14,10 @@
     "format:check": "prettier --check \"$INIT_CWD\"",
     "infra:up": "docker compose -f infra/compose.yaml up -d",
     "infra:down": "docker compose -f infra/compose.yaml down",
-    "infra:logs": "docker compose -f infra/compose.yaml logs -f"
+    "infra:logs": "docker compose -f infra/compose.yaml logs -f",
+    "gates": "node .claude/workflow/bin/gates.mjs",
+    "task": "node .claude/workflow/bin/task.mjs",
+    "workflow:test": "node --test .claude/workflow/test/"
   },
   "prettier": "@project-node/prettier-config",
   "devDependencies": {

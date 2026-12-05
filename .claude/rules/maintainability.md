@@ -1,0 +1,11 @@
+# Maintainability
+
+- Change only what the task needs. Report the refactors, renames and dependency bumps you notice instead of folding them into the change. Check: every file in `git diff --stat` was needed for the task.
+- Format only the files you changed: `yarn prettier --write --ignore-unknown <files>`. Never run Prettier or `eslint --fix` over a whole folder.
+- Remove what you replace: the old file, export, script or dependency goes in the same change. Check: `git grep -n <old name>` finds nothing after a rename or removal.
+- The change that alters a behaviour also updates the doc that describes it:
+  - a workspace, root script or setup step: `CLAUDE.md`
+  - an environment variable: the app's env schema and `.env.example`
+  - how to run or test an app: that app's `README.md`
+- Each rule lives in one place. When a rule in `.claude/rules/` or a skill covers a topic, other files link to it rather than restating it.
+- Don't edit framework-generated agent files: `apps/server/AGENTS.md`, and the blocks between `nextjs-agent-*` markers in `apps/web/AGENTS.md`. Repo-specific rules go in `.claude/rules/`.

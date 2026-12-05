@@ -1,0 +1,77 @@
+{
+  "base": "origin/develop",
+  "protectedBranches": [
+    "develop",
+    "main"
+  ],
+  "requireTaskForSourceEdits": false,
+  "securityPaths": [
+    "**/auth/**",
+    "**/config/env.ts",
+    "**/.env.example",
+    "**/package.json",
+    "package.json",
+    "yarn.lock",
+    "infra/**",
+    ".github/**",
+    "**/src/common/**",
+    "**/app.setup.ts",
+    "**/main.ts"
+  ],
+  "gates": {
+    "timeoutMs": 900000,
+    "scripts": {
+      "lint": [
+        "lint"
+      ],
+      "typecheck": [
+        "typecheck",
+        "type-check",
+        "tsc"
+      ],
+      "unit": [
+        "test:unit",
+        "test"
+      ],
+      "integration": [
+        "test:e2e",
+        "test:integration",
+        "test:int"
+      ],
+      "build": [
+        "build"
+      ]
+    },
+    "ignoreForRelevance": [
+      ".claude/**",
+      "**/*.md",
+      "docs/**"
+    ],
+    "globalFiles": [
+      "package.json",
+      "yarn.lock",
+      "package-lock.json",
+      "pnpm-lock.yaml",
+      "pnpm-workspace.yaml",
+      ".yarnrc.yml",
+      "bun.lock",
+      "bun.lockb"
+    ],
+    "rootConfig": [
+      "tsconfig*.json",
+      "eslint.config.*",
+      ".eslintrc*",
+      ".prettierrc*",
+      "prettier.config.*",
+      ".nvmrc",
+      ".node-version",
+      ".npmrc",
+      ".yarnrc*",
+      "babel.config.*",
+      "vitest.workspace.*",
+      "vitest.config.*",
+      "turbo.json",
+      "nx.json"
+    ]
+  }
+}

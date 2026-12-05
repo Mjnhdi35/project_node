@@ -1,6 +1,6 @@
 ---
 name: git-workflow
-description: This repo's git and GitHub workflow (develop/main, branch and commit naming, PRs, fast-forward releases). Use before creating a branch, committing, pushing, opening a PR, or releasing develop to main.
+description: This repo's git and GitHub policy (develop/main, branch and commit naming, squash-merged PRs, fast-forward releases, divergence fixes). Use before creating a branch, and for any release or question about the branching model. pr-preparation loads it for commits, pushes and PRs.
 ---
 
 # Git and GitHub workflow
