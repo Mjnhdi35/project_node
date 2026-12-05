@@ -1,0 +1,11 @@
+{
+  "extends": "@project-node/tsconfig/library.json",
+  "compilerOptions": {
+    "rootDir": "./src",
+    "outDir": "./dist",
+    "tsBuildInfoFile": "./dist/.tsbuildinfo",
+    "types": []
+  },
+  "include": ["src"],
+  "exclude": ["**/*.spec.ts"]
+}
