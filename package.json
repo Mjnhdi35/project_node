@@ -10,14 +10,15 @@
     "build:libs": "yarn workspaces foreach -A -t --include 'libs/*' run build",
     "lint": "yarn workspaces foreach -A -p -i --include 'apps/*' --include 'libs/zod' run lint",
     "typecheck": "yarn workspaces foreach -A -p -i --include 'apps/*' --include 'libs/zod' run typecheck",
+    "test": "yarn workspaces foreach -A -p -i --include 'apps/*' --include 'libs/zod' run test",
+    "test:e2e": "yarn workspaces foreach -A -i --include 'apps/*' run test:e2e",
     "format:write": "prettier --write \"$INIT_CWD\"",
     "format:check": "prettier --check \"$INIT_CWD\"",
     "infra:up": "docker compose -f infra/compose.yaml up -d",
     "infra:down": "docker compose -f infra/compose.yaml down",
     "infra:logs": "docker compose -f infra/compose.yaml logs -f",
-    "gates": "node .claude/workflow/bin/gates.mjs",
-    "task": "node .claude/workflow/bin/task.mjs",
-    "workflow:test": "node --test .claude/workflow/test/"
+    "hooks:test": "node --test .claude/hooks/test/",
+    "verify": "yarn build:libs && yarn lint && yarn typecheck && yarn test && yarn hooks:test && prettier --check ."
   },
   "prettier": "@project-node/prettier-config",
   "devDependencies": {

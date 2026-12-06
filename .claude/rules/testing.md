@@ -20,3 +20,6 @@ paths:
 - Tests never call a network host outside the process, and never sleep while waiting for time to pass: inject the clock or the delay instead.
 - Set the env values a test needs in its Vitest config's `test.env`. Changing `process.env` after modules have loaded is too late.
 - Never commit `.only`, `.skip` or `.todo`. Check: `git grep -nE '\.(only|skip|todo)\(' -- '*.spec.ts' '*.e2e-spec.ts'` prints nothing.
+- Test at the lowest level that proves the behaviour: a unit spec for a function or schema, a testing module with stubbed collaborators for a service rule, an e2e test for a route as clients see it.
+- Prove each new test can fail: run it before the change exists and see it fail for the expected reason. For a fix that is already written, `git stash push -- <source files>`, run the test, then `git stash pop`; never stash the test itself.
+- Never weaken an assertion, or skip or delete a test, to get a green run. For a flaky test, run the file ten times, find the shared state, ordering or timing it depends on, and fix that; never add retries or longer timeouts.

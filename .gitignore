@@ -155,9 +155,3 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
-
-# Claude workflow: local state and logs (task records themselves are committed)
-.claude/workflow/.runs/
-.claude/workflow/tasks/.active
-.claude/workflow/tasks/.last-violation
-.claude/workflow/tasks/*/gates/logs/
