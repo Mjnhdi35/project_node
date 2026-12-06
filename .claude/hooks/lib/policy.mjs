@@ -5,8 +5,8 @@
 import path from 'node:path';
 import { allCommands, ParseError, programName } from './shell.mjs';
 import { isSecretFile, scanText } from './secrets.mjs';
-import { approvalValid } from './task.mjs';
-import { matchesAny, relToRoot, toPosix } from './util.mjs';
+
+export const PROTECTED_BRANCHES = ['develop', 'main'];
 
 const RANK = { allow: 0, ask: 1, deny: 2 };
 const verdict = () => {
@@ -18,23 +18,41 @@ const verdict = () => {
   return v;
 };
 
-/** Workflow records that only the workflow tools may write. */
-export const PROTECTED_RECORD = [
-  '.claude/workflow/tasks/*/events.jsonl',
-  '.claude/workflow/tasks/*/revisions/**',
-  '.claude/workflow/tasks/*/gates/**',
-  '.claude/workflow/tasks/.active',
-  '.claude/workflow/audit-baseline.json',
-];
-// Only paths inside the task store count: an unrelated file named events.jsonl is fine.
-const RECORD_WORD =
-  /tasks[\\/][^\s'"]*?(events\.jsonl|[\\/]revisions([\\/]|$)|[\\/]gates([\\/]|$))|tasks[\\/]+\.active|workflow[\\/]+audit-baseline\.json/i;
+const toPosix = (p) => String(p).replaceAll('\\', '/');
 
-const READ_ONLY = new Set([
-  'cat', 'type', 'head', 'tail', 'less', 'more', 'wc', 'get-content', 'gc', 'grep', 'rg', 'select-string',
-  'sls', 'ls', 'dir', 'get-childitem', 'gci', 'sha256sum', 'get-filehash', 'diff', 'file', 'stat',
-]);
+/** Path of `file` relative to `root`, posix form; null when outside root. */
+export function relToRoot(root, file) {
+  const rel = path.relative(root, path.resolve(root, file));
+  if (rel === '') return '';
+  if (rel.startsWith('..') || path.isAbsolute(rel)) return null;
+  return toPosix(rel);
+}
+
+// Dependencies and build output: reading them wastes context. Next's own docs are the exception.
+const DEPS_ALLOWED = /node_modules\/next\/dist\/docs(\/|$)/;
+const DEPS_PATH = /(^|\/)(node_modules|dist)(\/|$)/;
+const isDepsPath = (p) => typeof p === 'string' && p !== '' && !DEPS_ALLOWED.test(toPosix(p)) && DEPS_PATH.test(toPosix(p));
+const DEPS_REASON =
+  'reading node_modules/ or dist/ (only node_modules/next/dist/docs/ is allowed); read the workspace source, the package docs, or use `yarn why <pkg>`';
+
+// The guard and the settings that load it: an edit here changes what Claude is allowed to do.
+const SELF_CONFIG = /^\.claude\/(settings(\.local)?\.json$|hooks\/)/;
+
 const READERS = new Set(['cat', 'type', 'head', 'tail', 'less', 'more', 'get-content', 'gc', 'bat', 'nl', 'strings', 'xxd', 'od', 'copy', 'cp', 'scp', 'base64', 'certutil', 'select-string', 'sls', 'grep', 'rg', 'awk', 'sed']);
+const LISTERS = new Set([...READERS, 'egrep', 'ag', 'find', 'ls', 'dir', 'tree', 'du', 'wc', 'get-childitem', 'gci']);
+const PATTERN_FIRST = new Set(['grep', 'egrep', 'rg', 'ag', 'select-string', 'sls']);
+// Flags whose next argument is a pattern or a name filter, not a path, per program.
+const GREP_FLAGS = ['-e', '--exclude', '--exclude-dir', '--include'];
+const VALUE_FLAGS = {
+  find: ['-name', '-iname', '-path', '-ipath', '-regex', '-iregex', '-wholename'],
+  grep: GREP_FLAGS,
+  egrep: GREP_FLAGS,
+  rg: ['-e', '-g', '--glob', '--iglob', '-t', '--type'],
+  ag: ['-G', '--ignore'],
+  sed: ['-e'],
+  'select-string': ['-pattern'],
+  sls: ['-pattern'],
+};
 const DOWNLOADERS = new Set(['curl', 'wget', 'iwr', 'irm', 'invoke-webrequest', 'invoke-restmethod']);
 const INTERPRETERS = new Set(['sh', 'bash', 'zsh', 'iex', 'invoke-expression', 'python', 'python3', 'node', 'pwsh', 'powershell']);
 const RM = new Set(['rm', 'rmdir', 'remove-item', 'ri', 'del', 'erase', 'rd']);
@@ -51,9 +69,31 @@ function gitSub(argv) {
 const has = (args, ...flags) => args.some((a) => flags.some((f) => (f.endsWith('=') ? a.startsWith(f) : a === f)));
 const shortFlag = (args, letter) => args.some((a) => /^-[a-zA-Z]+$/.test(a) && a.includes(letter));
 
+/** Path arguments of a read or list command: skips flags, a grep pattern, and name filters such as `find -path`. */
+function pathArgs(prog, args) {
+  const paths = [];
+  const valueFlags = VALUE_FLAGS[prog] ?? [];
+  let patternSeen = !PATTERN_FIRST.has(prog);
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i];
+    if (valueFlags.includes(prog === 'select-string' || prog === 'sls' ? a.toLowerCase() : a)) {
+      if (a === '-e' || a.toLowerCase() === '-pattern') patternSeen = true;
+      i++;
+      continue;
+    }
+    if (a.startsWith('-')) continue;
+    if (!patternSeen) {
+      patternSeen = true;
+      continue;
+    }
+    paths.push(a);
+  }
+  return paths;
+}
+
 function checkGit(argv, ctx, v) {
   const { sub, args } = gitSub(argv);
-  const prot = ctx.protectedBranches ?? ['develop', 'main'];
+  const prot = ctx.protectedBranches ?? PROTECTED_BRANCHES;
   const onProtected = ctx.branch && prot.includes(ctx.branch);
   if (has(args, '--no-verify') || (sub === 'commit' && shortFlag(args, 'n') && !has(args, '--dry-run')))
     v.add('deny', 'skipping git hooks (--no-verify) is not allowed');
@@ -123,7 +163,7 @@ function checkGit(argv, ctx, v) {
 }
 
 function checkGh(argv, v) {
-  const [, group, action, ...rest] = argv.map((a) => a.toLowerCase());
+  const [, group, action] = argv.map((a) => a.toLowerCase());
   const args = argv.slice(3);
   if (group === 'pr' && action === 'merge') {
     if (has(args, '--auto')) v.add('deny', 'auto-merge is never enabled by the agent');
@@ -133,21 +173,34 @@ function checkGh(argv, v) {
   if (group === 'repo' && ['delete', 'archive', 'rename'].includes(action)) v.add('deny', `gh repo ${action}`);
   if (group === 'api') {
     const mi = argv.findIndex((a) => a === '-X' || a === '--method' || a.startsWith('--method='));
-    const method = mi < 0 ? (has(argv, '-f', '-F', '--field', '--raw-field', '--input') ? 'POST' : 'GET') : (argv[mi].includes('=') ? argv[mi].split('=')[1] : argv[mi + 1] ?? '').toUpperCase();
+    const method =
+      mi < 0
+        ? has(argv, '-f', '-F', '--field', '--raw-field', '--input')
+          ? 'POST'
+          : 'GET'
+        : (argv[mi].includes('=') ? argv[mi].split('=')[1] : (argv[mi + 1] ?? '')).toUpperCase();
     const endpoint = argv.slice(2).find((a) => !a.startsWith('-') && a.includes('/')) ?? '';
     if (method !== 'GET' && /protection|rulesets|\/merge$|auto-merge|enforce_admins|required_status_checks/.test(endpoint))
       v.add('deny', `changing branch protection, rulesets or merge state via the API (${method} ${endpoint})`);
     else if (method !== 'GET') v.add('ask', `mutating GitHub API call ${method} ${endpoint}`);
   }
   if (group === 'ruleset' && !['list', 'view', 'check', 'ls'].includes(action)) v.add('deny', 'changing rulesets');
-  void rest;
 }
 
 function dangerousRemoval(argv, ctx, v) {
   const prog = programName(argv[0]);
   const args = argv.slice(1);
   const recursive =
-    prog === 'rm' ? args.some((a) => /^-[a-zA-Z]*[rR]/.test(a) || a === '--recursive') : prog === 'rmdir' || prog === 'rd' ? true : has(args.map((a) => a.toLowerCase()), '-recurse', '-r', '/s');
+    prog === 'rm'
+      ? args.some((a) => /^-[a-zA-Z]*[rR]/.test(a) || a === '--recursive')
+      : prog === 'rmdir' || prog === 'rd'
+        ? true
+        : has(
+            args.map((a) => a.toLowerCase()),
+            '-recurse',
+            '-r',
+            '/s',
+          );
   if (!recursive) return;
   for (const t of args.filter((a) => !a.startsWith('-') && !a.startsWith('/'))) {
     const raw = t.replace(/^['"]|['"]$/g, '');
@@ -165,12 +218,11 @@ function dangerousRemoval(argv, ctx, v) {
     const rootInsideTarget = !up.startsWith('..') && !path.isAbsolute(up);
     if (rel === '' || (rel === null && rootInsideTarget)) v.add('deny', `recursive delete of the repository or a parent of it (${raw})`);
     else if (rel === '.git' || rel?.startsWith('.git/')) v.add('deny', 'deleting .git');
-    else if (rel && /^\.claude\/workflow\/tasks(\/|$)/.test(rel)) v.add('deny', 'deleting workflow task records');
   }
   if (prog === 'rm' && args.includes('/')) v.add('deny', 'recursive delete of /');
 }
 
-/** Evaluate a Bash or PowerShell command line. */
+/** Evaluate a Bash or PowerShell command line. ctx: { dialect, root, cwd, branch, protectedBranches } */
 export function evaluateCommand(command, { dialect = 'bash', ...ctx } = {}) {
   const v = verdict();
   let cmds;
@@ -187,26 +239,17 @@ export function evaluateCommand(command, { dialect = 'bash', ...ctx } = {}) {
   if (cmds.some((c) => c.encoded)) v.add('deny', 'encoded PowerShell commands cannot be checked');
   if (progs.some((p) => DOWNLOADERS.has(p)) && progs.some((p) => INTERPRETERS.has(p)) && /\|/.test(command))
     v.add('deny', 'piping a download into an interpreter');
-  for (const { argv, redirects, heredoc } of cmds) {
+  for (const { argv, redirects } of cmds) {
     if (!argv.length && !redirects.length) continue;
     const prog = programName(argv[0] ?? '');
     const args = argv.slice(1);
-    // workflow records and human-only commands
-    const words = [...argv, ...redirects];
-    if (words.some((w) => /(^|[\\/])task\.mjs$/i.test(w)) && args.some((a) => ['approve', 'reject'].includes(a.toLowerCase())))
-      v.add('deny', 'plan approval and rejection are human-only: the user types APPROVE/REJECT in chat or runs the command in their own terminal');
-    if (words.some((w) => /(^|[\\/])gates\.mjs$/i.test(w)) && args.includes('audit-baseline'))
-      v.add('deny', 'the audit baseline is accepted by a human in their own terminal');
-    if (args.some((a) => /^(task|approve|reject)$/.test(a)) && prog === 'yarn' && args.some((a) => /^(approve|reject)$/.test(a)))
-      v.add('deny', 'plan approval and rejection are human-only');
-    if (heredoc && INTERPRETERS.has(prog) && (RECORD_WORD.test(heredoc) || /\b(recordDecision|appendEvent)\s*\(|plan_approved|plan_rejected/.test(heredoc)))
-      v.add('deny', 'a script that writes workflow records or plan decisions');
-    if (redirects.some((r) => RECORD_WORD.test(r))) v.add('deny', 'writing workflow records directly; use the workflow commands');
-    else if (argv.some((a) => RECORD_WORD.test(a)) && !READ_ONLY.has(prog) && !(prog === 'git' && ['show', 'log', 'diff', 'status', 'add', 'ls-files', 'blame'].includes(gitSub(argv).sub)))
-      v.add('deny', 'touching workflow records (events, revisions, gate runs) outside the workflow commands');
     // secrets
     if (READERS.has(prog) && args.some((a) => isSecretFile(a))) v.add('deny', 'reading a secret file (.env, keys)');
     if (redirects.some((r) => isSecretFile(r))) v.add('deny', 'writing a secret file through a redirect');
+    if (ctx.root && redirects.some((r) => SELF_CONFIG.test(relToRoot(ctx.root, path.resolve(ctx.cwd ?? ctx.root, r)) ?? '')))
+      v.add('ask', 'writing the guard hooks or Claude settings through a redirect');
+    // dependencies and build output
+    if (LISTERS.has(prog) && pathArgs(prog, args).some(isDepsPath)) v.add('deny', DEPS_REASON);
     // package manager policy
     if (['npm', 'pnpm', 'npx', 'pnpx'].includes(prog)) v.add('deny', `${prog} is not used in this repo; use yarn`);
     if ((prog === 'yarn' && args[0] === 'npm' && args[1] === 'publish') || (prog === 'yarn' && args[0] === 'publish'))
@@ -215,51 +258,35 @@ export function evaluateCommand(command, { dialect = 'bash', ...ctx } = {}) {
     if (prog === 'gh') checkGh(argv, v);
     if (RM.has(prog)) dangerousRemoval(argv, ctx, v);
     if (prog === 'iex' || prog === 'invoke-expression') v.add('ask', 'Invoke-Expression runs a string as code');
-    if (prog === 'docker' && ((args.includes('compose') && args.includes('down') && has(args, '-v', '--volumes')) || (args[0] === 'volume' && ['rm', 'prune'].includes(args[1])) || (args[0] === 'system' && args[1] === 'prune')))
+    if (
+      prog === 'docker' &&
+      ((args.includes('compose') && args.includes('down') && has(args, '-v', '--volumes')) ||
+        (args[0] === 'volume' && ['rm', 'prune'].includes(args[1])) ||
+        (args[0] === 'system' && args[1] === 'prune'))
+    )
       v.add('ask', 'deleting Docker volumes loses local database data');
     if (prog === 'chmod' && args.includes('777')) v.add('ask', 'chmod 777');
   }
   return v;
 }
 
-/** Evaluate Read/Grep/Glob of a path. */
-export function evaluateRead(file) {
+/** Evaluate Read/Grep/Glob of paths (a path, a glob pattern or both). */
+export function evaluateRead(...paths) {
   const v = verdict();
-  if (file && isSecretFile(file)) v.add('deny', `reading secret file ${path.basename(file)}; use .env.example for variable names`);
+  for (const p of paths) {
+    if (!p) continue;
+    if (isSecretFile(p)) v.add('deny', `reading secret file ${path.basename(p)}; use .env.example for variable names`);
+    if (isDepsPath(p)) v.add('deny', DEPS_REASON);
+  }
   return v;
 }
 
-/**
- * Evaluate a file write (Write/Edit/MultiEdit/NotebookEdit).
- * ctx: { root, active: state|null, config }
- */
-export function evaluateWrite(file, content, ctx) {
+/** Evaluate a file write (Write/Edit/MultiEdit/NotebookEdit). ctx: { root } */
+export function evaluateWrite(file, content, { root }) {
   const v = verdict();
-  const rel = relToRoot(ctx.root, file);
   if (isSecretFile(file)) v.add('deny', `writing secret file ${path.basename(file)}; real values live only in the user's .env`);
-  if (rel === null) return v; // outside the repository (scratchpad, temp)
-  if (matchesAny(rel, PROTECTED_RECORD)) v.add('deny', `${rel} is a workflow record; only the workflow commands write it`);
-  const findings = scanText(content ?? '');
-  for (const f of findings.slice(0, 3)) v.add('deny', `possible secret (${f.rule}) at line ${f.line}: ${f.preview}`);
-  const state = ctx.active;
-  if (!state) {
-    if (ctx.config?.requireTaskForSourceEdits && !rel.startsWith('.claude/'))
-      v.add('deny', 'source edits need an active task (requireTaskForSourceEdits); start one with task.mjs new');
-    return v;
-  }
-  const own = toPosix(path.relative(ctx.root, state.dir)) + '/';
-  if (rel.startsWith(own)) return v; // the task's own artifacts
-  if (!['implementation', 'testing', 'review'].includes(state.stage)) {
-    v.add('deny', `task ${state.id} is at stage "${state.stage}": no source change before the plan is approved and the task reaches implementation`);
-    return v;
-  }
-  if (!approvalValid(state)) {
-    const a = state.approval;
-    v.add('deny', `task ${state.id}: plan r${a.currentRevision} is ${a.drift ? 'edited since its snapshot' : a.status}; source edits need the user's approval of the current revision`);
-    return v;
-  }
-  const writeSet = state.revisions.at(-1).scope.write_set;
-  if (!matchesAny(rel, writeSet))
-    v.add('deny', `${rel} is outside the approved write set of ${state.id} (r${state.approval.approvedRevision}). Revise the plan; a new path is a material change and needs re-approval.`);
+  for (const f of scanText(content ?? '').slice(0, 3)) v.add('deny', `possible secret (${f.rule}) at line ${f.line}: ${f.preview}`);
+  const rel = relToRoot(root, file);
+  if (rel !== null && SELF_CONFIG.test(rel)) v.add('ask', `${rel} configures the guard or Claude's permissions`);
   return v;
 }
