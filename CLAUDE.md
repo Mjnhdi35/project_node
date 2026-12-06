@@ -27,7 +27,7 @@ Work inside the workspace the task is about: start from its `AGENTS.md` (server,
 - Everything a change needs before a PR: `yarn verify` (build libs, lint, typecheck, unit tests, guard tests, Prettier on the whole repo).
 - Format: `yarn format:check` or `yarn format:write`, scoped to the folder you run them from.
 - Local services: `yarn infra:up`, `infra:down`, `infra:logs`.
-- Database (needs `yarn infra:up` and `DATABASE_URL` in `apps/server/.env`): `yarn workspace @project-node/server migration:run`, also `migration:show`, `migration:revert`, `migration:generate <path>`. Server e2e tests need the local Postgres too. Details: `apps/server/README.md`.
+- Database (needs `yarn infra:up` and `DATABASE_URL` in `apps/server/.env`): `yarn workspace @project-node/server migration:run`, also `migration:show`, `migration:revert`, `migration:create <path>` and `migration:check`. Server e2e tests need the local Postgres too. Details: `apps/server/README.md`.
 - The guard hook's tests: `yarn hooks:test`.
 
 ## How to work

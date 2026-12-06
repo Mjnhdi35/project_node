@@ -21,7 +21,7 @@
     "test:debug": "vitest --inspect-brk --no-file-parallelism",
     "test:e2e": "vitest run --config ./vitest.config.e2e.ts",
     "typeorm": "typeorm -d dist/database/data-source.js",
-    "migration:generate": "nest build && typeorm -d dist/database/data-source.js migration:generate",
+    "migration:check": "nest build && typeorm -d dist/database/data-source.js migration:generate src/database/migrations/Pending --check",
     "migration:create": "typeorm migration:create",
     "migration:run": "nest build && typeorm -d dist/database/data-source.js migration:run",
     "migration:revert": "nest build && typeorm -d dist/database/data-source.js migration:revert",

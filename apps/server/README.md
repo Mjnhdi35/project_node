@@ -35,9 +35,12 @@ $ yarn install
 
 The server uses TypeORM on Postgres. Locally, start the Docker Postgres from the repo root with `yarn infra:up`, and create `apps/server/.env` from the example (from `apps/server`: `cp .env.example .env`, or `Copy-Item .env.example .env` in PowerShell). The env schema has no defaults, so the app refuses to start until every variable in `.env.example` is set. `GET /ready` reports the database check.
 
-The schema changes only through migrations; the app never synchronizes it and never runs migrations on startup. From `apps/server`:
+The schema changes only through migrations; the app never synchronizes it and never runs migrations on startup. The migration commands run the TypeORM CLI, which reads `DATABASE_URL` from `apps/server/.env` (or the shell), so create that file first. From `apps/server`:
 
 ```bash
+# create a new, empty migration (the CLI picks the timestamp and class name)
+$ yarn migration:create src/database/migrations/<PascalCaseName>
+
 # apply pending migrations
 $ yarn migration:run
 
@@ -47,14 +50,18 @@ $ yarn migration:show
 # undo the last applied migration
 $ yarn migration:revert
 
-# generate a migration from entity changes
-$ yarn migration:generate src/database/migrations/<Name>
-
-# create an empty migration to write by hand
-$ yarn migration:create src/database/migrations/<Name>
+# fail when the entities differ from the migrated database (writes no file)
+$ yarn migration:check
 ```
 
-The CLI runs on the build (`nest build` first) with `src/database/data-source.ts`, which shares its options with the app. After generating or creating a migration, read its SQL, add its class to the list in `src/database/migrations/index.ts`, and add any new entity to `entities` in `src/database/database.options.ts`.
+To change the schema:
+
+1. Create the migration with `yarn migration:create`.
+2. Write `up()` and `down()` with the `QueryRunner` schema API (`createTable` with `Table`, `addColumn` with `TableColumn`, `createIndex` with `TableIndex`, `createForeignKey` with `TableForeignKey`, `dropTable`, ...), not raw SQL. `src/database/migrations/1796526521675-CreateUsers.ts` is the example to follow.
+3. Add its class to the list in `src/database/migrations/index.ts`, and any new entity to `entities` in `src/database/database.options.ts`.
+4. Run `yarn migration:run`, then `yarn migration:check`, and `yarn test:e2e`.
+
+The rules behind this are in `.claude/rules/server.md` ("Database migrations"). The CLI runs on the build (`nest build` first) with `src/database/data-source.ts`, which shares its options with the app.
 
 The e2e tests (`yarn test:e2e`) need the Docker Postgres running; `vitest.config.e2e.ts` sets every env variable (`DATABASE_URL` from the shell when set, else the local Postgres), and the migration test works on a throwaway database.
 

@@ -48,7 +48,7 @@ describe('Migrations (e2e)', () => {
 
   it('creates the users table and records the migration', async () => {
     const applied = await db.runMigrations();
-    expect(applied.map((m) => m.name)).toEqual(['CreateUsers1796463555933']);
+    expect(applied.map((m) => m.name)).toEqual(['CreateUsers1796526521675']);
 
     expect(await columns()).toEqual([
       {
@@ -99,8 +99,14 @@ describe('Migrations (e2e)', () => {
     const recorded = await db.query<{ name: string }[]>(
       'SELECT name FROM migrations',
     );
-    expect(recorded).toEqual([{ name: 'CreateUsers1796463555933' }]);
+    expect(recorded).toEqual([{ name: 'CreateUsers1796526521675' }]);
     expect(await db.showMigrations()).toBe(false);
+  });
+
+  it('leaves no difference between the entities and the migrated schema', async () => {
+    // What `migration:generate` would write: empty when the migrations cover every entity.
+    const pending = await db.driver.createSchemaBuilder().log();
+    expect(pending.upQueries.map((q) => q.query)).toEqual([]);
   });
 
   it('drops the users table on revert', async () => {
