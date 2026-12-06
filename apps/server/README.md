@@ -61,7 +61,7 @@ To change the schema:
 3. Add its class to the list in `src/database/migrations/index.ts`, and any new entity to `entities` in `src/database/database.options.ts`.
 4. Run `yarn migration:run`, then `yarn migration:check`, and `yarn test:e2e`.
 
-The rules behind this are in `.claude/rules/server.md` ("Database migrations"). The CLI runs on the build (`nest build` first) with `src/database/data-source.ts`, which shares its options with the app.
+The rules behind this are in `.claude/rules/server.md` ("Database migrations"). The CLI runs the TypeScript sources directly through `tsx`, with no build, from `src/database/data-source.ts`, which shares its options with the app.
 
 The e2e tests (`yarn test:e2e`) need the Docker Postgres running; `vitest.config.e2e.ts` sets every env variable (`DATABASE_URL` from the shell when set, else the local Postgres), and the migration test works on a throwaway database.
 
