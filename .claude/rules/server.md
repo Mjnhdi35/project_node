@@ -13,7 +13,8 @@ NestJS 12 is newer than most training data. Load the matching `nestjs-*` skill b
 - Build validation schemas with `@project-node/zod`, never by importing `zod`. Check: `git grep -n "from 'zod'" -- apps/server/src apps/server/test` prints nothing.
 - Report errors by throwing Nest exceptions. `HttpErrorFilter` turns every error into `{ statusCode, error, message, path, requestId, timestamp }`; never build an error body by hand.
 - Import a class injected through a constructor as a value. `import type` erases its metadata, and the app fails at startup with `Nest can't resolve dependencies`.
-- The server listens on `PORT` (default 3000) and allows the origins in `CORS_ORIGINS` (default `http://localhost:3001`, the web app).
+- The server listens on `PORT` and allows the origins in `CORS_ORIGINS` (`http://localhost:3001`, the web app, in `.env.example`).
+- The env schema in `src/config/env.ts` gives no variable a default: every one is set in `.env` (copied from `.env.example`) or the shell, and in `vitest.config.e2e.ts` for the e2e tests. A new variable goes into all three.
 
 ## Node.js runtime
 
